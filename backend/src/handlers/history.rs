@@ -12,6 +12,7 @@ const PAGE_SIZE: usize = 30;
 #[derive(Deserialize)]
 pub(crate) struct HistoryQuery {
     before: Option<i64>,
+    file_name: Option<String>,
 }
 
 pub(crate) async fn list(
@@ -19,7 +20,12 @@ pub(crate) async fn list(
     Query(query): Query<HistoryQuery>,
 ) -> Result<Json<HistoryPage>, ApiError> {
     let before = query.before.unwrap_or(i64::MAX);
-    let mut events = db::history::list(&pool, before, PAGE_SIZE as i64 + 1).await?;
+    let file_name = query
+        .file_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+    let mut events = db::history::list(&pool, before, PAGE_SIZE as i64 + 1, file_name).await?;
     let next_before = if events.len() > PAGE_SIZE {
         events.pop();
         events.last().map(|event| event.id)

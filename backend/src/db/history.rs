@@ -7,10 +7,12 @@ pub(crate) async fn list(
     pool: &PgPool,
     before: i64,
     limit: i64,
+    file_name: Option<&str>,
 ) -> Result<Vec<HistoryEvent>, sqlx::Error> {
     sqlx::query_as(include_str!("sql/history/list.sql"))
         .bind(before)
         .bind(limit)
+        .bind(file_name)
         .fetch_all(pool)
         .await
 }
@@ -18,7 +20,7 @@ pub(crate) async fn list(
 pub(super) async fn record_success<'e>(
     executor: impl PgExecutor<'e>,
     operation: &'e str,
-    track_id: Uuid,
+    track_id: Option<Uuid>,
     file_name: &'e str,
     size_bytes: i32,
 ) -> Result<(), sqlx::Error> {

@@ -57,8 +57,9 @@ pnpm --dir frontend dev
 | `GET /api/archive/map` | 取得同一範圍內所有檔案的繪圖座標，提供 `sampled` 識別是否有抽樣 |
 | `GET /api/tracks/{id}` | 取得檔案的座標與時間。可用 `start` 和 `end` 取得範圍內片段，並加上 `preview=true` 降低預覽點數 |
 | `GET /api/tracks/{id}/summary` | 只取得指定檔案的摘要 |
+| `DELETE /api/tracks/{id}` | 刪除指定匯入的 GPX 原檔和軌跡，保留操作紀錄 |
 | `POST /api/tracks/{id}/gpx` | 下載原始 GPX 並寫入匯出紀錄 |
-| `GET /api/history` | 查看最近 30 筆紀錄。用回應的 `next_before` 作為 `?before=` 的值即可讀取下一頁 |
+| `GET /api/history` | 查看最近 30 筆紀錄。支援 `file_name` 檔名搜尋和 `before` 分頁 |
 
 ## 檢查
 

@@ -1,5 +1,6 @@
 mod archive;
 mod database;
+mod deletion;
 mod tracks;
 
 use axum::{
@@ -25,6 +26,8 @@ async fn postgres_api() {
     database.clear_data().await;
     tracks::rolls_back_the_file_and_date_indexes_if_the_history_write_fails(&app, &database.pool)
         .await;
+    database.clear_data().await;
+    deletion::deletes_the_selected_import_and_preserves_history(&app).await;
 }
 
 async fn send(app: &Router, request: Request<Body>) -> Response {

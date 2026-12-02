@@ -12,7 +12,10 @@ pub fn build_router(pool: PgPool) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .route("/api/tracks", get(tracks::list).post(tracks::import))
-        .route("/api/tracks/{id}", get(tracks::detail))
+        .route(
+            "/api/tracks/{id}",
+            get(tracks::detail).delete(tracks::delete),
+        )
         .route("/api/tracks/{id}/summary", get(tracks::summary))
         .route("/api/archive/days", get(archive::days))
         .route("/api/archive/timeline", get(archive::timeline))

@@ -42,6 +42,17 @@ pub(crate) async fn summary(
     Ok(Json(track))
 }
 
+pub(crate) async fn delete(
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if db::tracks::delete(&pool, id).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::not_found())
+    }
+}
+
 pub(crate) async fn detail(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
