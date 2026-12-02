@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react"
 import { Activity, CalendarDays, ChartNoAxesCombined, CircleAlert, Flame, MapPin, Route, Upload } from "lucide-react"
 import { ArchiveDate } from "@/components/archive-date"
-import { displayRange } from "@/components/insight-visuals"
+import { DistanceChart, displayRange } from "@/components/insight-visuals"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { getInsights, type ArchiveCalendar } from "@/lib/api"
 import { filterKey, UNDATED, type DateRange } from "@/lib/archive"
-import { formatKilometers, insightSummary, yearRange, type InsightDay } from "@/lib/insights"
+import { formatKilometers, insightPeriods, insightSummary, yearRange, type InsightDay } from "@/lib/insights"
 import { formatNumber } from "@/lib/tracks"
 
 export type InsightSelection =
@@ -102,7 +102,7 @@ export default function Insights({
           <Button type="button" onClick={onImport} disabled={uploading}><Upload /> 匯入 GPX</Button>
         </Card>
       ) : days?.length && range ? (
-        <InsightReport days={days} onMap={onMap} />
+        <InsightReport range={range} days={days} onMap={onMap} />
       ) : (
         <Card className="insight-card insight-empty">
           <span className="section-icon"><CalendarDays /></span>
@@ -114,8 +114,9 @@ export default function Insights({
   )
 }
 
-function InsightReport({ days, onMap }: { days: InsightDay[]; onMap: (range: DateRange) => void }) {
+function InsightReport({ range, days, onMap }: { range: DateRange; days: InsightDay[]; onMap: (range: DateRange) => void }) {
   const { distance, points, longest, furthest } = insightSummary(days)
+  const periods = insightPeriods(range, days)
   const metrics = [
     { label: "移動距離", icon: Route, value: formatKilometers(distance), unit: "km" },
     { label: "有紀錄天數", icon: CalendarDays, value: formatNumber(days.length), unit: "天" },
@@ -133,31 +134,34 @@ function InsightReport({ days, onMap }: { days: InsightDay[]; onMap: (range: Dat
           </div>
         ))}
       </dl>
-      <Card className="insight-card">
-        <div className="panel-heading">
-          <span className="section-icon"><Activity /></span>
-          <div><h2>紀錄亮點</h2></div>
-        </div>
-        <ul className="insight-highlights">
-          <li>
-            <strong>最長連續紀錄</strong>
-            <button className="insight-date-link" type="button" onClick={() => onMap(longest)}>
-              <MapPin aria-hidden />{displayRange(longest)}
-            </button>
-            <span>{formatNumber(longest.count)} 天都有 GPS 紀錄</span>
-          </li>
-          {furthest && (
+      <div className="insight-overview">
+        <DistanceChart periods={periods} onMap={onMap} />
+        <Card className="insight-card">
+          <div className="panel-heading">
+            <span className="section-icon"><Activity /></span>
+            <div><h2>紀錄亮點</h2></div>
+          </div>
+          <ul className="insight-highlights">
             <li>
-              <strong>單日最遠</strong>
-              <button className="insight-date-link" type="button" onClick={() => onMap({ from: furthest.day, through: furthest.day })}>
-                <MapPin aria-hidden />{furthest.day.replaceAll("-", "/")}
+              <strong>最長連續紀錄</strong>
+              <button className="insight-date-link" type="button" onClick={() => onMap(longest)}>
+                <MapPin aria-hidden />{displayRange(longest)}
               </button>
-              <span>{formatKilometers(furthest.distance_m)} km</span>
+              <span>{formatNumber(longest.count)} 天都有 GPS 紀錄</span>
             </li>
-          )}
-        </ul>
-        <p className="insight-method">距離按有時間的連續點計算，跨日路段計入抵達日期。</p>
-      </Card>
+            {furthest && (
+              <li>
+                <strong>單日最遠</strong>
+                <button className="insight-date-link" type="button" onClick={() => onMap({ from: furthest.day, through: furthest.day })}>
+                  <MapPin aria-hidden />{furthest.day.replaceAll("-", "/")}
+                </button>
+                <span>{formatKilometers(furthest.distance_m)} km</span>
+              </li>
+            )}
+          </ul>
+          <p className="insight-method">距離按有時間的連續點計算，跨日路段計入抵達日期。</p>
+        </Card>
+      </div>
     </div>
   )
 }
