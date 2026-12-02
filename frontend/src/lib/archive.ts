@@ -1,0 +1,33 @@
+export const UNDATED = "undated"
+export const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
+export interface DateRange {
+  from: string
+  through: string
+}
+
+export type ArchiveFilter = DateRange | typeof UNDATED
+
+export function localDay(timestamp: string) {
+  const date = new Date(timestamp)
+  return [
+    String(date.getFullYear()).padStart(4, "0"),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-")
+}
+
+export function filterKey(filter?: ArchiveFilter) {
+  if (!filter || filter === UNDATED) return filter ?? ""
+  return `${filter.from}:${filter.through}`
+}
+
+export function rangeParams(filter: ArchiveFilter) {
+  if (filter === UNDATED) return new URLSearchParams()
+
+  const start = new Date(`${filter.from}T00:00:00`)
+  const end = new Date(`${filter.through}T00:00:00`)
+  end.setDate(end.getDate() + 1)
+  end.setHours(0, 0, 0, 0)
+  return new URLSearchParams({ start: start.toISOString(), end: end.toISOString() })
+}

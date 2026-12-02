@@ -1,0 +1,161 @@
+import { useEffect, useMemo, useState } from "react"
+import { canvas, circleMarker, latLngBounds, layerGroup, type LatLngTuple } from "leaflet"
+import { MapContainer, Polyline, TileLayer, useMap } from "react-leaflet"
+import { LocateFixed, Minus, Plus } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import type { MapTrack } from "@/lib/tracks"
+
+const mapColors = { route: "#606c38", selected: "#bc6c25", outline: "#fffef9" }
+const defaultCenter: LatLngTuple = [23.7, 120.95]
+const tiles = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+const attribution = import.meta.env.VITE_MAP_ATTRIBUTION
+  || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+
+function getGeometry(tracks: MapTrack[]) {
+  const bounds = latLngBounds([])
+  const origin = tracks[0]?.segments[0]?.points[0]?.[1] ?? 0
+  const files = tracks.map(({ id, segments }) => {
+    const lines: LatLngTuple[][] = []
+    const dots: LatLngTuple[] = []
+    for (const segment of segments) {
+      let previous = origin
+      const line = segment.points.map(([lat, lon]): LatLngTuple => {
+        // Keep adjacent samples on the same copy of the world across ±180°.
+        const longitude = lon + 360 * Math.round((previous - lon) / 360)
+        previous = segment.kind === "waypoint" ? origin : longitude
+        const position: LatLngTuple = [lat, longitude]
+        bounds.extend(position)
+        return position
+      })
+      if (segment.kind === "waypoint" || line.length === 1) {
+        for (const point of line) dots.push(point)
+      } else if (line.length) {
+        lines.push(line)
+      }
+    }
+    return { id, lines, dots }
+  })
+  return { files, bounds, lines: files.flatMap((file) => file.lines) }
+}
+
+type Geometry = ReturnType<typeof getGeometry>
+
+export function TrackMap({ tracks, selectedId }: { tracks: MapTrack[]; selectedId?: string }) {
+  const geometry = useMemo(() => getGeometry(tracks), [tracks])
+  const selected = geometry.files.find((file) => file.id === selectedId)
+  const [tileStatus, setTileStatus] = useState<"loading" | "failed" | "loaded">("loading")
+
+  return (
+    <div className="map-frame">
+      <MapContainer
+        className="track-map"
+        center={defaultCenter}
+        zoom={6}
+        minZoom={2}
+        maxZoom={19}
+        zoomControl={false}
+        zoomAnimation={false}
+        preferCanvas
+        scrollWheelZoom={false}
+        aria-label="GPS 軌跡地圖"
+      >
+        <TileLayer
+          attribution={attribution}
+          url={tiles}
+          eventHandlers={{
+            tileload: () => setTileStatus("loaded"),
+            tileerror: () => setTileStatus((status) => status === "loaded" ? status : "failed"),
+          }}
+        />
+        <RouteLayers geometry={geometry} selected={selected} />
+        <MapControls geometry={geometry} />
+      </MapContainer>
+      {tileStatus === "failed" && <span className="map-tile-status" role="status">底圖暫時無法載入</span>}
+      <div className="map-legend" aria-label="地圖圖例">
+        <span><i className="legend-route" /> GPX 軌跡</span>
+        {selected && <span><i className="legend-selected" /> 選取的軌跡</span>}
+      </div>
+    </div>
+  )
+}
+
+function RouteLayers({ geometry, selected }: { geometry: Geometry; selected?: Geometry["files"][number] }) {
+  const map = useMap()
+
+  useEffect(() => {
+    const fit = () => {
+      map.invalidateSize({ pan: false })
+      if (geometry.bounds.isValid()) {
+        map.fitBounds(geometry.bounds, { padding: [45, 45], maxZoom: 16, animate: false })
+      }
+    }
+    const observer = new ResizeObserver(fit)
+    observer.observe(map.getContainer())
+    map.attributionControl.setPrefix(false)
+    fit()
+    return () => observer.disconnect()
+  }, [map, geometry.bounds])
+
+  const markers = useMemo(() => {
+    const layers = new Map<string, ReturnType<typeof circleMarker>[]>()
+    return { layers, renderer: canvas({ padding: 0.25 }) }
+  }, [geometry])
+
+  useEffect(() => {
+    const layer = layerGroup().addTo(map)
+    for (const file of geometry.files) {
+      markers.layers.set(file.id, file.dots.map((point) => circleMarker(point, {
+        renderer: markers.renderer, radius: 4, color: mapColors.outline, weight: 1,
+        fillColor: mapColors.route, fillOpacity: 1, interactive: false,
+      }).addTo(layer)))
+    }
+    return () => {
+      layer.remove()
+      markers.renderer.remove()
+      markers.layers.clear()
+    }
+  }, [map, geometry, markers])
+
+  useEffect(() => {
+    if (!selected) return
+    const dots = markers.layers.get(selected.id) ?? []
+    for (const dot of dots) dot.setStyle({ fillColor: mapColors.selected }).bringToFront()
+    return () => {
+      for (const dot of dots) dot.setStyle({ fillColor: mapColors.route })
+    }
+  }, [markers, selected])
+
+  const weight = geometry.files.length > 20 ? 2.5 : 4.5
+  return (
+    <>
+      <Polyline positions={geometry.lines} pathOptions={{ color: mapColors.outline, weight: weight + 2.5, opacity: 0.9, interactive: false }} />
+      <Polyline positions={geometry.lines} pathOptions={{ color: mapColors.route, weight, opacity: 0.9, interactive: false }} />
+      {selected && <Polyline positions={selected.lines} pathOptions={{ color: mapColors.selected, weight: 4.5, opacity: 1, interactive: false }} />}
+    </>
+  )
+}
+
+function MapControls({ geometry }: { geometry: Geometry }) {
+  const map = useMap()
+  const fit = () => map.fitBounds(geometry.bounds, { padding: [45, 45], maxZoom: 16, animate: false })
+
+  return (
+    <div className="map-controls">
+      <div className="zoom-controls">
+        <Button variant="ghost" size="icon" title="放大" aria-label="放大" onClick={() => map.zoomIn()}><Plus /></Button>
+        <Button variant="ghost" size="icon" title="縮小" aria-label="縮小" onClick={() => map.zoomOut()}><Minus /></Button>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        title="顯示全部軌跡"
+        aria-label="顯示全部軌跡"
+        className="map-fit"
+        disabled={!geometry.bounds.isValid()}
+        onClick={fit}
+      >
+        <LocateFixed />
+      </Button>
+    </div>
+  )
+}

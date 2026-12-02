@@ -1,0 +1,1 @@
+SELECT EXISTS (SELECT 1 FROM tracks WHERE started_at IS NULL)
