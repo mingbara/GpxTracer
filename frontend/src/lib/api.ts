@@ -72,7 +72,13 @@ export async function exportTrack(track: TrackSummary) {
   window.setTimeout(() => URL.revokeObjectURL(objectURL), 30_000)
 }
 
-export async function listHistory(before: number | null, signal: AbortSignal): Promise<HistoryPage> {
-  const query = before === null ? "" : `?before=${before}`
-  return (await request(`/history${query}`, { signal })).json()
+export async function deleteTrack(id: string): Promise<void> {
+  await request(`/tracks/${id}`, { method: "DELETE" })
+}
+
+export async function listHistory(before: number | null, fileName: string, signal: AbortSignal): Promise<HistoryPage> {
+  const query = new URLSearchParams()
+  if (before !== null) query.set("before", String(before))
+  if (fileName) query.set("file_name", fileName)
+  return (await request(`/history?${query}`, { signal })).json()
 }

@@ -29,7 +29,7 @@ export interface Track extends TrackSummary {
 
 export interface HistoryEvent {
   id: number
-  operation: "import" | "export"
+  operation: "import" | "export" | "delete"
   track_id: string | null
   file_name: string | null
   size_bytes: number | null

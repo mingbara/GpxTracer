@@ -166,6 +166,14 @@ export default function App() {
     }
   }
 
+  function trackDeleted(id: string, fileName: string) {
+    historyTrackRequest.current++
+    setActive((previous) => previous?.track.id === id ? undefined : previous)
+    setFocus(undefined)
+    setArchiveRevision((value) => value + 1)
+    setNotice({ type: "success", message: `已刪除 ${fileName}` })
+  }
+
   function selectRange(selection: ArchiveFilter) {
     if (filterKey(selection) !== archive.scope) {
       historyTrackRequest.current++
@@ -308,7 +316,7 @@ export default function App() {
         </TabsContent>
 
         <TabsContent value="history">
-          {tab === "history" && <History key={historyRevision} onTrack={openHistoryTrack} />}
+          {tab === "history" && <History key={historyRevision} onTrack={openHistoryTrack} onDeleted={trackDeleted} />}
         </TabsContent>
       </main>
     </Tabs>
