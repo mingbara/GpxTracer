@@ -37,7 +37,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
   const [error, setError] = useState("")
   const [retry, setRetry] = useState(0)
   const [draft, setDraft] = useState("")
-  const [fileName, setFileName] = useState("")
+  const [filter, setFilter] = useState({ fileName: "", exact: false })
   const [order, setOrder] = useState<HistoryOrder>("newest")
   const [target, setTarget] = useState<DeleteTarget>()
   const [deleting, setDeleting] = useState(false)
@@ -48,7 +48,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
   useEffect(() => {
     const controller = new AbortController()
 
-    listHistory(before, fileName, order, controller.signal).then(({ events, next_before }) => {
+    listHistory({ before, order, ...filter }, controller.signal).then(({ events, next_before }) => {
       if (controller.signal.aborted) return
       setEvents((previous) => before === null ? events : [...previous, ...events])
       setNextBefore(next_before)
@@ -59,7 +59,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
     })
 
     return () => controller.abort()
-  }, [before, fileName, order, retry])
+  }, [before, filter, order, retry])
 
   function refresh() {
     setLoading(true)
@@ -68,6 +68,13 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
     setNextBefore(null)
     setBefore(null)
     setRetry((value) => value + 1)
+  }
+
+  function findSameName(fileName: string) {
+    setDraft(fileName)
+    setFilter({ fileName, exact: true })
+    refresh()
+    searchInput.current?.focus()
   }
 
   async function confirmDelete() {
@@ -99,7 +106,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
       <Card className="history-card">
         <form className="history-search" role="search" aria-label="依檔名搜尋" onSubmit={(event) => {
           event.preventDefault()
-          setFileName(draft.trim())
+          setFilter({ fileName: draft.trim(), exact: false })
           refresh()
         }}>
           <label>
@@ -113,10 +120,10 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
           <Button type="submit">
             搜尋
           </Button>
-          {fileName && (
+          {filter.fileName && (
             <Button type="button" variant="ghost" onClick={() => {
               setDraft("")
-              setFileName("")
+              setFilter({ fileName: "", exact: false })
               refresh()
               searchInput.current?.focus()
             }}>清除搜尋</Button>
@@ -132,13 +139,14 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
             </select>
           </label>
         </form>
+        {filter.exact && <p className="history-match" role="status">只顯示完整檔名相符的紀錄（區分大小寫）</p>}
         {error && <p role="alert" className="history-message error-text">{error}</p>}
         {events.length === 0 ? (
           <div className="history-empty">
             <span className="section-icon"><FileClock /></span>
             <p role="status">{
               loading ? "讀取操作紀錄中…" : error ? "目前無法顯示紀錄"
-                : fileName ? "找不到符合檔名的檔案。" : "還沒有 GPX 操作紀錄。"
+                : filter.fileName ? "找不到符合檔名的檔案。" : "還沒有 GPX 操作紀錄。"
             }</p>
           </div>
         ) : (
@@ -180,19 +188,27 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
                       <td role="cell" className="history-size">{event.size_bytes === null ? "—" : formatFileSize(event.size_bytes)}</td>
                       <td role="cell" className="history-time"><time className="event-time" dateTime={createdAt}>{time}</time></td>
                       <td role="cell" className="history-manage">
-                        {event.operation === "import" && trackId && fileName && !event.error && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="history-delete"
-                            aria-label={`刪除 ${fileName}（${time}）`}
-                            onClick={(click) => {
-                              deleteTrigger.current = click.currentTarget
-                              setDeleteError("")
-                              setTarget({ id: trackId, fileName, importedAt: createdAt, sizeBytes: event.size_bytes })
-                            }}
-                          ><Trash2 /> 刪除</Button>
+                        {fileName && (
+                          <div className="history-actions">
+                            <Button type="button" variant="ghost" size="sm" aria-label={`找同名：${fileName}`}
+                              onClick={() => findSameName(fileName)}>
+                              <Search /> 找同名
+                            </Button>
+                            {event.operation === "import" && trackId && !event.error && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="history-delete"
+                                aria-label={`刪除 ${fileName}（${time}）`}
+                                onClick={(click) => {
+                                  deleteTrigger.current = click.currentTarget
+                                  setDeleteError("")
+                                  setTarget({ id: trackId, fileName, importedAt: createdAt, sizeBytes: event.size_bytes })
+                                }}
+                              ><Trash2 /> 刪除</Button>
+                            )}
+                          </div>
                         )}
                       </td>
                     </tr>

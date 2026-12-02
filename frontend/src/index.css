@@ -535,7 +535,9 @@
 .history-input { position: relative; }
 .history-input svg { position: absolute; width: 17px; height: 17px; left: 10px; top: 13px; color: var(--color-muted-foreground); pointer-events: none; }
 .history-input input { padding-inline-start: 34px; }
-.history-search [data-slot="button"], .history-delete[data-slot="button"] { min-height: 44px; }
+.history-search [data-slot="button"], .history-actions [data-slot="button"] { min-height: 44px; }
+.history-match { padding: 0 16px 12px; color: var(--color-muted-foreground); font-size: 0.875rem; }
+.history-actions { display: flex; justify-content: flex-end; gap: 4px; }
 .history-results table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
 .history-results th, .history-results td { padding: 9px 12px; vertical-align: middle; }
 .history-results th:first-child, .history-results td:first-child { padding-inline-start: 16px; }
@@ -795,8 +797,8 @@
   .history-results :is(table, tbody) { display: block; }
   .history-results tbody tr {
     display: grid;
-    grid-template-columns: auto auto 1fr auto;
-    grid-template-areas: "file file file file" "kind state size manage" "time time time manage";
+    grid-template-columns: auto auto 1fr;
+    grid-template-areas: "file file file" "kind state size" "time time time";
     gap: 4px 9px;
     align-items: center;
     padding: 11px;
@@ -810,7 +812,8 @@
   .history-state:has(.event-error) { grid-area: auto / 1 / auto / -1; }
   .history-size { grid-area: size; }
   .history-time { grid-area: time; }
-  .history-manage { grid-area: manage; justify-self: end; }
+  .history-manage { grid-column: 1 / -1; justify-self: end; }
+  .history-manage:empty { display: none; }
   .history-time, .history-size { color: var(--color-muted-foreground); font-size: 0.76rem; }
 }
 

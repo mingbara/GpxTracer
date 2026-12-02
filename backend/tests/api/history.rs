@@ -44,4 +44,19 @@ pub(super) async fn orders_file_names_across_history_pages(app: &Router) {
     assert_eq!(events[1]["file_name"], "zulu.gpx");
     assert!(events[2]["file_name"].is_null());
     assert!(next["next_before"].is_null());
+
+    assert_eq!(
+        import(app, "copy-Alpha.gpx", b"invalid GPX").await.status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    for path in [
+        "/api/history?file_name=Alpha.gpx&exact=true",
+        "/api/history?file_name=Alpha.gpx&exact=true&order=file_name",
+    ] {
+        let exact = get_json(app, path).await;
+        let events = exact["events"].as_array().unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0]["file_name"], "Alpha.gpx");
+        assert!(exact["next_before"].is_null());
+    }
 }

@@ -85,10 +85,18 @@ export async function deleteTrack(id: string): Promise<void> {
 
 export type HistoryOrder = "newest" | "file_name"
 
-export async function listHistory(before: number | null, fileName: string, order: HistoryOrder, signal: AbortSignal): Promise<HistoryPage> {
+interface HistoryQuery {
+  before: number | null
+  fileName: string
+  order: HistoryOrder
+  exact: boolean
+}
+
+export async function listHistory({ before, fileName, order, exact }: HistoryQuery, signal: AbortSignal): Promise<HistoryPage> {
   const query = new URLSearchParams()
   if (before !== null) query.set("before", String(before))
   if (fileName) query.set("file_name", fileName)
+  if (exact) query.set("exact", "true")
   if (order !== "newest") query.set("order", order)
   return (await request(`/history?${query}`, { signal })).json()
 }

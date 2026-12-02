@@ -19,6 +19,8 @@ pub(crate) struct HistoryQuery {
     file_name: Option<String>,
     #[serde(default)]
     order: HistoryOrder,
+    #[serde(default)]
+    exact: bool,
 }
 
 pub(crate) async fn list(
@@ -28,7 +30,7 @@ pub(crate) async fn list(
     let file_name = query
         .file_name
         .as_deref()
-        .map(str::trim)
+        .map(|name| if query.exact { name } else { name.trim() })
         .filter(|name| !name.is_empty());
     let mut events = db::history::list(
         &pool,
@@ -36,6 +38,7 @@ pub(crate) async fn list(
         PAGE_SIZE as i64 + 1,
         file_name,
         query.order,
+        query.exact,
     )
     .await?;
     let next_before = if events.len() > PAGE_SIZE {

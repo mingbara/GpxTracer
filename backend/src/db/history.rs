@@ -9,6 +9,7 @@ pub(crate) async fn list(
     limit: i64,
     file_name: Option<&str>,
     order: HistoryOrder,
+    exact: bool,
 ) -> Result<Vec<HistoryEvent>, sqlx::Error> {
     match order {
         HistoryOrder::Newest => {
@@ -20,6 +21,7 @@ pub(crate) async fn list(
     }
     .bind(limit)
     .bind(file_name)
+    .bind(exact)
     .fetch_all(pool)
     .await
 }
