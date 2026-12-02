@@ -6,6 +6,12 @@ export interface DateRange {
   through: string
 }
 
+export interface TimelineDay {
+  day: string
+  track_count: number
+  point_count: number
+}
+
 export type ArchiveFilter = DateRange | typeof UNDATED
 
 export function localDay(timestamp: string) {

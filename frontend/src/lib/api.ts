@@ -1,4 +1,4 @@
-import { rangeParams, timeZone, type ArchiveFilter } from "./archive"
+import { rangeParams, timeZone, type ArchiveFilter, type DateRange, type TimelineDay } from "./archive"
 import type { ArchiveMap, HistoryPage, TrackSummary } from "./tracks"
 
 export interface ArchiveCalendar {
@@ -42,6 +42,12 @@ export async function listTracks(filter: ArchiveFilter, before: string | null, s
 export async function getArchiveMap(filter: ArchiveFilter, signal: AbortSignal): Promise<ArchiveMap> {
   const query = rangeParams(filter)
   return (await request(`/archive/map?${query}`, { signal })).json()
+}
+
+export async function getTimeline(range: DateRange, signal: AbortSignal): Promise<TimelineDay[]> {
+  const query = rangeParams(range)
+  query.set("tz", timeZone)
+  return (await request(`/archive/timeline?${query}`, { signal })).json()
 }
 
 export async function getTrackSummary(id: string): Promise<TrackSummary> {

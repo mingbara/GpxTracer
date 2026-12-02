@@ -359,7 +359,8 @@
 
 .map-legend span { display: flex; gap: 5px; align-items: center; white-space: nowrap; }
 .legend-route { display: inline-block; width: 14px; height: 3px; border-radius: 99px; background: var(--color-olive-leaf); }
-.legend-selected { display: inline-block; width: 14px; height: 3px; border-radius: 99px; background: var(--color-copperwood); }
+.legend-selected { display: inline-block; width: 14px; height: 3px; border-radius: 99px; background: var(--color-copperwood-300); }
+.legend-focused { display: inline-block; width: 14px; height: 3px; border-radius: 99px; background: var(--color-copperwood); }
 
 .map-tile-status {
   position: absolute;
@@ -476,3 +477,56 @@
 .undated-filter[data-slot="button"], .archive-more[data-slot="button"] { width: 100%; margin-top: 10px; }
 .undated-filter[aria-pressed="true"] { border-color: var(--color-olive-leaf-800); background: var(--color-olive-leaf-900); }
 .sampled-track { padding: 3px 13px 9px; color: var(--color-muted-foreground); font-size: 0.8125rem; }
+
+.timeline-days {
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  max-height: clamp(225px, 39vh, 440px);
+  overflow: auto;
+  padding: 4px 4px 5px 4px;
+  margin: 11px -4px 0;
+  scrollbar-color: var(--color-olive-leaf-800) transparent;
+  scrollbar-width: thin;
+}
+
+.timeline-day { min-width: 0; }
+.timeline-day-trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.timeline-day-trigger:hover, .track-item:hover { background: #f4f5ea; }
+.timeline-day-trigger[aria-expanded="true"] {
+  background: #edf0e4;
+  border-color: var(--color-olive-leaf-800);
+}
+.timeline-day-trigger[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.timeline-day-trigger > svg { color: var(--color-olive-leaf-400); }
+
+.timeline-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--color-olive-leaf-600);
+}
+
+.timeline-day-trigger[aria-expanded="true"] .timeline-dot { background: var(--color-olive-leaf); border-color: var(--color-olive-leaf); }
+.timeline-day-caption time { display: block; font-size: 0.875rem; font-weight: 730; font-variant-numeric: tabular-nums; }
+
+.timeline-day-caption small, .timeline-message {
+  display: block;
+  color: var(--color-muted-foreground);
+  font-size: 0.8rem;
+}
+
+.timeline-message { margin-top: 10px; }
+.timeline-day-details { margin: 2px 0 4px 14px; padding-left: 8px; border-left: 1px solid var(--color-olive-leaf-800); }

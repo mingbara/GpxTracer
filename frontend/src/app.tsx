@@ -1,17 +1,20 @@
-import { useRef, useState, type ChangeEvent } from "react"
+import { useMemo, useRef, useState, type ChangeEvent } from "react"
 import {
-  Activity, ChevronRight, CircleAlert, CircleCheck, Clock3, Download, FileClock,
+  Activity, CircleAlert, CircleCheck, Clock3, Download, FileClock,
   FileUp, FolderOpen, LoaderCircle, Map, MapPin, Mountain, Route, Upload,
 } from "lucide-react"
 import { ArchiveDate } from "@/components/archive-date"
+import { ArchiveTimeline } from "@/components/archive-timeline"
 import { History } from "@/components/history"
+import { TrackList } from "@/components/track-list"
 import { TrackMap } from "@/components/track-map"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { exportTrack, getTrackSummary, importTrack } from "@/lib/api"
 import { filterKey, localDay, UNDATED, type ArchiveFilter } from "@/lib/archive"
-import { useArchive } from "@/lib/use-archive"
+import { useArchive, useArchiveMap } from "@/lib/use-archive"
+import { useTrackPage } from "@/lib/use-track-page"
 import { demoFile, demoTrack } from "@/lib/demo"
 import { formatDuration, formatNumber, type ArchiveMap, type TrackSummary } from "@/lib/tracks"
 
@@ -33,6 +36,7 @@ export default function App() {
   const [tab, setTab] = useState("map")
   const [filter, setFilter] = useState<ArchiveFilter>()
   const [active, setActive] = useState<{ scope: string; track: TrackSummary }>()
+  const [focus, setFocus] = useState<{ scope: string; day: string }>()
   const [archiveRevision, setArchiveRevision] = useState(0)
   const [progress, setProgress] = useState<{ done: number; total: number }>()
   const [exporting, setExporting] = useState(false)
@@ -41,20 +45,51 @@ export default function App() {
   const historyTrackRequest = useRef(0)
   const archive = useArchive(filter, archiveRevision)
   const showDemo = archive.calendar && !archive.selection && !archive.calendarError
+  const dated = !!archive.selection && archive.selection !== UNDATED
+  const focusedDay = focus?.scope === archive.scope ? focus?.day : undefined
+  const dayRange = useMemo(() => focusedDay ? { from: focusedDay, through: focusedDay } : undefined, [focusedDay])
+  const sameDayAsOverview = !!dayRange && filterKey(dayRange) === archive.scope
+  const dayMap = useArchiveMap(sameDayAsOverview ? undefined : dayRange, archiveRevision)
+  const focusMap = sameDayAsOverview ? archive.overview : dayMap
+  const files = useTrackPage(archive.selection === UNDATED ? UNDATED : dayRange, archiveRevision)
   const pinned = active?.scope === archive.scope ? active?.track : undefined
-  const results = archive.current?.tracks ?? []
+  const results = files.page?.tracks ?? []
   const tracks = pinned && !results.some((item) => item.id === pinned.id) ? [pinned, ...results] : results
-  const selected = pinned ?? tracks[0] ?? (showDemo ? demoTrack : undefined)
-  const overview = showDemo ? demoMap : archive.currentMap
+  const selected = pinned ?? (archive.selection === UNDATED ? tracks[0] : showDemo ? demoTrack : undefined)
+  const overview = showDemo ? demoMap : archive.overview?.data
   const uploading = progress !== undefined
-  const archiveError = archive.calendarError || archive.listError || archive.mapError
+  const archiveError = archive.calendarError || archive.overview?.error || archive.timeline?.error || files.error || focusMap?.error
 
   function reveal(item: TrackSummary) {
-    const day = item.ended_at ? localDay(item.ended_at) : null
-    const selection: ArchiveFilter = day ? { from: day, through: day } : UNDATED
+    const end = item.ended_at ? localDay(item.ended_at) : null
+    const selection: ArchiveFilter = end ? {
+      from: item.started_at ? localDay(item.started_at) : end,
+      through: end,
+    } : UNDATED
+    const scope = filterKey(selection)
     setFilter(selection)
-    setActive({ scope: filterKey(selection), track: item })
+    setActive({ scope, track: item })
+    setFocus(selection !== UNDATED && selection.from === selection.through
+      ? { scope, day: selection.from } : undefined)
     setTab("map")
+  }
+
+  function selectTrack(track: TrackSummary) {
+    if (archive.selection) setActive({ scope: archive.scope, track })
+  }
+
+  function clearFocus() {
+    setFocus(undefined)
+    setActive(undefined)
+  }
+
+  function toggleDay(day: string) {
+    if (day === focusedDay) {
+      clearFocus()
+    } else {
+      setFocus({ scope: archive.scope, day })
+      setActive(undefined)
+    }
   }
 
   async function upload(files: File[]) {
@@ -135,9 +170,19 @@ export default function App() {
     if (filterKey(selection) !== archive.scope) {
       historyTrackRequest.current++
       setFilter(selection)
-      setActive(undefined)
+      clearFocus()
     }
   }
+
+  const fileList = (
+    <TrackList
+      tracks={tracks}
+      selectedId={selected?.id}
+      onSelect={selectTrack}
+      onMore={files.page?.next_before ? files.loadMore : undefined}
+      loadingMore={files.loadingMore}
+    />
+  )
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="app">
@@ -172,7 +217,7 @@ export default function App() {
 
         <TabsContent value="map">
           <div className="page-heading">
-            <div><h1>軌跡總覽</h1><p>選擇日期範圍，在同一張地圖瀏覽 GPS 軌跡。</p></div>
+            <div><h1>軌跡總覽</h1><p>依日期查看路線，或點選時間軸上的一天聚焦。</p></div>
             {selected && selected.id !== demoTrack.id && (
               <Button variant="outline" className="outline-action" onClick={download} disabled={exporting}>
                 {exporting ? <LoaderCircle className="animate-spin" /> : <Download />}
@@ -189,49 +234,40 @@ export default function App() {
           )}
 
           <div className="dashboard">
-            <aside className="sidebar" aria-label="日期、軌跡清單與摘要">
+            <aside className="sidebar" aria-label="日期、時間軸與軌跡摘要">
               <ArchiveDate latest={archive.latest} hasUndated={archive.calendar?.has_undated || filter === UNDATED}
                 selected={archive.selection} onSelect={selectRange} />
-              <Card className="sidebar-card">
-                <div className="panel-heading">
-                  <span className="section-icon"><FolderOpen /></span>
-                  <div><h2>軌跡清單</h2><p>{
-                    showDemo ? "0 筆已匯入"
-                      : archive.current ? `已載入 ${formatNumber(tracks.length)} 筆`
-                        : archiveError ? "目前無法讀取軌跡" : "正在讀取軌跡…"
-                  }</p></div>
-                </div>
-                <div className="track-list">
-                  {(showDemo ? [demoTrack] : tracks).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="track-item"
-                      aria-pressed={selected?.id === item.id}
-                      onClick={() => archive.selection && setActive({ scope: archive.scope, track: item })}
-                    >
-                      <span className="track-item-icon"><Route size={19} /></span>
-                      <span className="track-item-label">
-                        <strong>{item.name}</strong>
-                        <small>{item.id === demoTrack.id ? "示範軌跡" : item.file_name}</small>
-                      </span>
-                      <ChevronRight className="track-chevron" size={16} aria-hidden />
-                    </button>
-                  ))}
-                </div>
-                {showDemo && (
-                  <div className="demo-action">
-                    <Button variant="outline" className="outline-action" disabled={uploading} onClick={() => void upload([demoFile()])}>
-                      <FileUp /> 匯入示範 GPX
-                    </Button>
+              {dated ? (
+                <ArchiveTimeline
+                  key={archive.scope}
+                  days={archive.timeline?.data}
+                  error={archive.timeline?.error}
+                  selectedDay={focusedDay}
+                  onSelectDay={toggleDay}
+                >
+                  {!files.page && !files.error && <p className="timeline-message" role="status">正在讀取當天的軌跡…</p>}
+                  {fileList}
+                </ArchiveTimeline>
+              ) : (
+                <Card className="sidebar-card">
+                  <div className="panel-heading">
+                    <span className="section-icon"><FolderOpen /></span>
+                    <div><h2>{showDemo ? "開始使用" : "軌跡清單"}</h2><p>{
+                      showDemo ? "匯入 GPX 後，即可依日期瀏覽。"
+                        : files.page ? `已載入 ${formatNumber(tracks.length)} 筆`
+                          : archiveError ? "目前無法讀取軌跡" : "正在讀取軌跡…"
+                    }</p></div>
                   </div>
-                )}
-                {archive.current?.next_before && (
-                  <Button variant="outline" className="archive-more" disabled={archive.loadingMore} onClick={archive.loadMore}>
-                    {archive.loadingMore ? "讀取中…" : "載入更多軌跡"}
-                  </Button>
-                )}
-              </Card>
+                  {!showDemo && fileList}
+                  {showDemo && (
+                    <div className="demo-action">
+                      <Button variant="outline" className="outline-action" disabled={uploading} onClick={() => void upload([demoFile()])}>
+                        <FileUp /> 匯入示範 GPX
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              )}
 
               {selected && (
                 <Card className="sidebar-card stats-card">
@@ -250,14 +286,21 @@ export default function App() {
             </aside>
 
             {overview?.tracks.length ? (
-              <TrackView overview={overview} selectedId={selected?.id} selection={archive.selection} />
+              <TrackView
+                overview={overview}
+                focusMap={focusMap?.data}
+                focusedDay={focusedDay}
+                onClearFocus={clearFocus}
+                selectedId={selected?.id}
+                selection={archive.selection}
+              />
             ) : (
               <Card className="map-loading">
                 <Map size={26} />
                 <p role="status">{
                   overview
                     ? archive.selection === UNDATED ? "沒有無時間資料的軌跡。" : "這段日期範圍沒有軌跡。"
-                    : archive.mapError || archive.calendarError ? "目前無法顯示軌跡地圖。" : "正在讀取軌跡地圖…"
+                    : archive.overview?.error || archive.calendarError ? "目前無法顯示軌跡地圖。" : "正在讀取軌跡地圖…"
                 }</p>
               </Card>
             )}
@@ -272,8 +315,11 @@ export default function App() {
   )
 }
 
-function TrackView({ overview, selectedId, selection }: {
+function TrackView({ overview, focusMap, focusedDay, onClearFocus, selectedId, selection }: {
   overview: ArchiveMap
+  focusMap?: ArchiveMap
+  focusedDay?: string
+  onClearFocus: () => void
   selectedId?: string
   selection?: ArchiveFilter
 }) {
@@ -291,8 +337,14 @@ function TrackView({ overview, selectedId, selection }: {
           </div>
           {selection && <span className="map-count">{formatNumber(overview.tracks.length)} 筆軌跡</span>}
         </div>
-        <TrackMap tracks={overview.tracks} selectedId={selection ? selectedId : undefined} />
-        {overview.sampled && <p className="sampled-track">地圖使用抽樣預覽。匯出 GPX 可取得所有記錄點。</p>}
+        <TrackMap
+          tracks={overview.tracks}
+          focusedTracks={focusMap?.tracks}
+          focusedDay={focusedDay}
+          onClearFocus={onClearFocus}
+          selectedId={selection ? selectedId : undefined}
+        />
+        {(overview.sampled || focusMap?.sampled) && <p className="sampled-track">地圖使用抽樣預覽。匯出 GPX 可取得所有記錄點。</p>}
       </Card>
     </section>
   )
