@@ -2,6 +2,8 @@
 
 選擇起始日期與結束日期，再按「顯示軌跡」。地圖會一起顯示範圍內的 GPX 軌跡，包含首尾兩天。例如從 2026/11/12 到 2026/11/17，共涵蓋六天。時間軸列出有 GPS 紀錄的日期。展開一天即可查看當天的來源檔案，地圖會聚焦並標示當天的軌跡。日期依瀏覽器時區判定。
 
+「洞察」預設顯示最近有紀錄的年度，可切換年度、全部日期或自訂範圍。移動距離取自同一段 GPX 中都有時間的相鄰點，跨日路段計入抵達日。
+
 ## Docker
 
 ```sh
@@ -11,7 +13,7 @@ docker compose up --build -d
 開啟 [http://localhost:8080](http://localhost:8080)。可以先預覽內建的布里斯本河畔示範軌跡，或按「匯入示範 GPX」練習完整流程。示範路線的座標取自 OpenStreetMap，時間和海拔為示範資料。 [OpenStreetMap 著作權資訊](https://www.openstreetmap.org/copyright)
 
 - Rust、Axum 和 SQLx 提供 API，啟動時會自動執行資料庫 migration。首次升級日期索引或洞察統計時會處理既有軌跡，時間取決於資料量。
-- React、shadcn/ui 和 Leaflet 提供地圖、日期範圍及操作紀錄，前端使用 pnpm 管理套件。
+- React、shadcn/ui 和 Leaflet 提供地圖、日期範圍、洞察及操作紀錄，前端使用 pnpm 管理套件。
 - PostgreSQL 17 將 GPX 原檔與紀錄保存在 Compose 的 `pgdata` 具名 volume。執行 `docker compose down` 後資料仍會保留。
 
 需要調整連接埠或本機資料庫密碼時，可將 `.env.example` 複製為 `.env`。網站預設使用本機埠 8080，資料庫使用 15432，兩者都綁定於 `127.0.0.1`。預設底圖來自 OpenStreetMap，瀏覽器需要能連到圖磚服務。自訂底圖時，設定 `VITE_MAP_TILE_URL` 和 `VITE_MAP_ATTRIBUTION` 並重新建置前端。 [OpenStreetMap 圖磚使用政策](https://operations.osmfoundation.org/policies/tiles/)

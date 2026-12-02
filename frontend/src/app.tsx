@@ -1,17 +1,18 @@
 import { lazy, Suspense, useMemo, useRef, useState, type ChangeEvent } from "react"
 import {
-  Activity, CircleAlert, CircleCheck, Clock3, Download, FileClock,
+  Activity, ChartNoAxesCombined, CircleAlert, CircleCheck, Clock3, Download, FileClock,
   FileUp, FolderOpen, LoaderCircle, Map, MapPin, Mountain, Route, Upload, X,
 } from "lucide-react"
 import { ArchiveDate } from "@/components/archive-date"
 import { ArchiveTimeline } from "@/components/archive-timeline"
+import type { InsightSelection } from "@/components/insights"
 import { TrackList } from "@/components/track-list"
 import { TrackMap } from "@/components/track-map"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { exportTrack, getTrackSummary, importTrack } from "@/lib/api"
-import { filterKey, localDay, UNDATED, type ArchiveFilter } from "@/lib/archive"
+import { filterKey, localDay, UNDATED, type ArchiveFilter, type DateRange } from "@/lib/archive"
 import { useArchive, useArchiveMap } from "@/lib/use-archive"
 import { useTrackPage } from "@/lib/use-track-page"
 import { demoFile, demoTrack } from "@/lib/demo"
@@ -20,6 +21,7 @@ import { formatDuration, formatNumber, type ArchiveMap, type TrackSummary } from
 type Notice = { type: "error" | "success"; message: string }
 
 const History = lazy(() => import("@/components/history"))
+const Insights = lazy(() => import("@/components/insights"))
 
 const demoMap: ArchiveMap = {
   tracks: [{
@@ -34,7 +36,9 @@ const demoMap: ArchiveMap = {
 
 export default function App() {
   const picker = useRef<HTMLInputElement>(null)
+  const mapTitle = useRef<HTMLHeadingElement>(null)
   const [tab, setTab] = useState("map")
+  const [insightSelection, setInsightSelection] = useState<InsightSelection>()
   const [filter, setFilter] = useState<ArchiveFilter>()
   const [active, setActive] = useState<{ scope: string; track: TrackSummary }>()
   const [focus, setFocus] = useState<{ scope: string; day: string }>()
@@ -115,7 +119,7 @@ export default function App() {
     }
 
     if (latest) {
-      if (!archive.selection) reveal(latest)
+      if (!archive.selection && tab !== "insights") reveal(latest)
       setArchiveRevision((value) => value + 1)
     }
     setProgress(undefined)
@@ -183,6 +187,14 @@ export default function App() {
     }
   }
 
+  function openInsightRange(range: DateRange) {
+    historyTrackRequest.current++
+    setFilter(range)
+    clearFocus()
+    setTab("map")
+    requestAnimationFrame(() => mapTitle.current?.focus())
+  }
+
   const fileList = (
     <TrackList
       tracks={tracks}
@@ -204,6 +216,7 @@ export default function App() {
           </button>
           <TabsList aria-label="主要導覽" className="main-nav">
             <TabsTrigger value="map"><Map /> 軌跡地圖</TabsTrigger>
+            <TabsTrigger value="insights"><ChartNoAxesCombined /> 洞察</TabsTrigger>
             <TabsTrigger value="history"><FileClock /> 操作紀錄</TabsTrigger>
           </TabsList>
           <Button className="import-button" size="lg" onClick={() => picker.current?.click()} disabled={uploading}>
@@ -232,7 +245,7 @@ export default function App() {
 
         <TabsContent value="map">
           <div className="page-heading">
-            <div><h1>軌跡總覽</h1><p>依日期查看路線，或點選時間軸上的一天聚焦。</p></div>
+            <div><h1 ref={mapTitle} tabIndex={-1}>軌跡總覽</h1><p>依日期查看路線，或點選時間軸上的一天聚焦。</p></div>
           </div>
 
           {archiveError && (
@@ -326,6 +339,24 @@ export default function App() {
               )}
             </aside>
           </div>
+        </TabsContent>
+
+        <TabsContent value="insights">
+          {tab === "insights" && (
+            <Suspense fallback={<p role="status">載入洞察中…</p>}>
+              <Insights
+                calendar={archive.calendar}
+                calendarError={archive.calendarError}
+                revision={archiveRevision}
+                selection={insightSelection}
+                onSelect={setInsightSelection}
+                onMap={openInsightRange}
+                onImport={() => picker.current?.click()}
+                onRetryCalendar={() => setArchiveRevision((value) => value + 1)}
+                uploading={uploading}
+              />
+            </Suspense>
+          )}
         </TabsContent>
 
         <TabsContent value="history">
