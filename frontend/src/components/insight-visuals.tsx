@@ -1,7 +1,7 @@
-import { ChartColumn } from "lucide-react"
+import { CalendarDays, ChartColumn, MapPin } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import type { DateRange } from "@/lib/archive"
-import { formatKilometers, type InsightPeriod } from "@/lib/insights"
+import { dayAt, dayIndex, formatKilometers, monthRanges, type InsightDay, type InsightPeriod } from "@/lib/insights"
 import { formatNumber } from "@/lib/tracks"
 
 interface Drilldown {
@@ -68,6 +68,75 @@ export function DistanceChart({ periods, onMap }: Drilldown & { periods: Insight
           </tbody>
         </table>
       </details>
+    </Card>
+  )
+}
+
+const heatLevels = ["無紀錄", "1–99 點", "100–999 點", "1,000 點以上"]
+
+function heatLevel(points: number) {
+  if (points === 0) return 0
+  if (points < 100) return 1
+  return points < 1000 ? 2 : 3
+}
+
+export function ActivityCalendar({ range, days, onMap }: Drilldown & { range: DateRange; days: InsightDay[] }) {
+  const pointsByDay = new Map(days.map(({ day, point_count }) => [day, point_count]))
+  const labelWithYear = range.from.slice(0, 4) !== range.through.slice(0, 4)
+  return (
+    <Card className="insight-card">
+      <div className="insight-calendar-header">
+        <div className="panel-heading">
+          <span className="section-icon"><CalendarDays /></span>
+          <div><h2>活動日曆</h2><p>以每日 GPS 點數顯示紀錄密度</p></div>
+        </div>
+        <ul className="insight-calendar-legend" aria-label="活動日曆圖例">
+          {heatLevels.map((label, index) => <li key={label}><i data-level={index} aria-hidden />{label}</li>)}
+        </ul>
+      </div>
+      <div className="insight-months">
+        {monthRanges(range).map((month) => {
+          const first = dayIndex(month.from)
+          const size = dayIndex(month.through) - first + 1
+          const offset = new Date(`${month.from}T00:00:00Z`).getUTCDay()
+          const label = `${labelWithYear ? `${month.from.slice(0, 4)} 年 ` : ""}${Number(month.from.slice(5, 7))} 月`
+          const monthDays = Array.from({ length: size }, (_, index) => {
+            const day = dayAt(first + index)
+            return { day, points: pointsByDay.get(day) ?? 0 }
+          })
+          const activeDays = monthDays.filter(({ points }) => points > 0)
+          return (
+            <section className="insight-month" key={month.from} aria-label={label}>
+              <div className="insight-month-title">
+                <h3>{label}</h3><small>{activeDays.length} 天</small>
+              </div>
+              <div className="insight-heatmap" aria-hidden>
+                {["日", "一", "二", "三", "四", "五", "六"].map((weekday) => <span key={weekday}>{weekday}</span>)}
+                {monthDays.map(({ day, points }, index) => (
+                  <i key={day} data-level={heatLevel(points)}
+                    style={index === 0 ? { gridColumnStart: offset + 1 } : undefined}
+                    title={`${displayDay(day)} · ${formatNumber(points)} 點`} />
+                ))}
+              </div>
+              {activeDays.length > 0 && (
+                <details className="insight-month-days">
+                  <summary aria-label={`${label}每日紀錄`}>每日紀錄</summary>
+                  <ul aria-label={`${label}有紀錄的日期`}>
+                    {activeDays.map(({ day, points }) => (
+                      <li key={day}>
+                        <button className="insight-date-link" type="button" onClick={() => onMap({ from: day, through: day })}>
+                          <MapPin aria-hidden /><time dateTime={day}>{day.slice(5).replace("-", "/")}</time>
+                          <span>{formatNumber(points)} 點</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </section>
+          )
+        })}
+      </div>
     </Card>
   )
 }

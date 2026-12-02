@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react"
 import { Activity, CalendarDays, ChartNoAxesCombined, CircleAlert, Flame, MapPin, Route, Upload } from "lucide-react"
 import { ArchiveDate } from "@/components/archive-date"
-import { DistanceChart, displayRange } from "@/components/insight-visuals"
+import { ActivityCalendar, DistanceChart, displayRange } from "@/components/insight-visuals"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { getInsights, type ArchiveCalendar } from "@/lib/api"
 import { filterKey, UNDATED, type DateRange } from "@/lib/archive"
-import { formatKilometers, insightPeriods, insightSummary, yearRange, type InsightDay } from "@/lib/insights"
+import { dayIndex, formatKilometers, insightPeriods, insightSummary, yearRange, type InsightDay } from "@/lib/insights"
 import { formatNumber } from "@/lib/tracks"
 
 export type InsightSelection =
@@ -98,7 +98,7 @@ export default function Insights({
         <Card className="insight-card insight-empty">
           <span className="section-icon"><ChartNoAxesCombined /></span>
           <h2>還沒有可分析的日期紀錄</h2>
-          <p>匯入含時間戳記的 GPX，便可查看活動與距離。</p>
+          <p>匯入含時間戳記的 GPX，便可查看距離和活動日曆。</p>
           <Button type="button" onClick={onImport} disabled={uploading}><Upload /> 匯入 GPX</Button>
         </Card>
       ) : days?.length && range ? (
@@ -162,6 +162,9 @@ function InsightReport({ range, days, onMap }: { range: DateRange; days: Insight
           <p className="insight-method">距離按有時間的連續點計算，跨日路段計入抵達日期。</p>
         </Card>
       </div>
+      {dayIndex(range.through) - dayIndex(range.from) < 366 && (
+        <ActivityCalendar range={range} days={days} onMap={onMap} />
+      )}
     </div>
   )
 }

@@ -606,7 +606,7 @@
 }
 
 .insight-report { display: grid; gap: 16px; }
-.insight-metrics, .insight-overview { display: grid; gap: 14px; }
+.insight-metrics, .insight-overview, .insight-months { display: grid; gap: 14px; }
 .insight-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .insight-overview { grid-template-columns: minmax(0, 1fr) minmax(245px, 30%); align-items: start; }
 
@@ -685,7 +685,7 @@
 .insight-column-label { align-self: center; color: var(--color-olive-leaf-400); font-size: 0.75rem; line-height: 1.15; overflow-wrap: anywhere; }
 
 .insight-details { margin-top: 8px; border-top: 1px solid var(--color-border); }
-.insight-details summary {
+.insight-details summary, .insight-month-days summary {
   min-height: 44px;
   align-content: center;
   color: var(--color-olive-leaf-400);
@@ -721,12 +721,41 @@
 .insight-date-link svg { width: 14px; height: 14px; flex: none; }
 .insight-date-link:hover { color: var(--color-black-forest); }
 
+.insight-calendar-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.insight-calendar-legend, .insight-calendar-legend li { display: flex; align-items: center; gap: 6px; }
+.insight-calendar-legend { flex-wrap: wrap; gap: 5px 12px; color: var(--color-muted-foreground); font-size: 0.76rem; }
+.insight-calendar-legend i { width: 12px; height: 12px; }
+.insight-months { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 14px; align-items: start; }
+.insight-month { padding: 9px; background: #f7f7ef; border: 1px solid var(--color-border); border-radius: 9px; }
+.insight-month-title { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.insight-month-title h3 { font-size: 0.87rem; font-weight: 720; }
+.insight-month-title small { color: var(--color-muted-foreground); font-size: 0.76rem; white-space: nowrap; }
+
+.insight-heatmap {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto repeat(6, auto);
+  align-items: center;
+  gap: 3px;
+  margin-top: 7px;
+}
+.insight-heatmap span { text-align: center; color: var(--color-muted-foreground); font-size: 0.69rem; }
+.insight-heatmap i { width: 100%; aspect-ratio: 1; }
+.insight-calendar-legend i, .insight-heatmap i { display: block; border-radius: 3px; border: 1px solid #d8dac9; background: #eceee2; }
+.insight-calendar-legend i[data-level="1"], .insight-heatmap i[data-level="1"] { background: #bbc69c; border-color: var(--color-olive-leaf); }
+.insight-calendar-legend i[data-level="2"], .insight-heatmap i[data-level="2"] { background: var(--color-olive-leaf); border-color: var(--color-olive-leaf); }
+.insight-calendar-legend i[data-level="3"], .insight-heatmap i[data-level="3"] { background: var(--color-black-forest); border-color: var(--color-black-forest); }
+
+.insight-month-days .insight-date-link { width: 100%; }
+.insight-month-days .insight-date-link span { margin-inline-start: auto; white-space: nowrap; }
+
 .insight-empty[data-slot="card"] { align-items: center; text-align: center; gap: 10px; padding: 32px 15px; }
 .insight-empty h2 { font-weight: 720; }
 .insight-empty p { color: var(--color-muted-foreground); font-size: 0.875rem; }
 .insight-empty button { min-height: 44px; }
 
 @media (max-width: 1060px) {
+  .insight-months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .date-shortcuts { margin-inline-start: 0; }
   .dashboard { grid-template-columns: minmax(0, 1fr) minmax(270px, 30%); }
 }
@@ -734,6 +763,7 @@
 @media (max-width: 780px) {
   .insight-overview { grid-template-columns: 1fr; }
   .insight-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insight-months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dashboard { grid-template-columns: minmax(0, 1fr); }
   .map-frame { height: clamp(310px, 43svh, 460px); }
   .section-jump {
@@ -788,11 +818,12 @@
 }
 
 @media (max-width: 550px) {
-  .insight-report, .insight-metrics { gap: 9px; }
+  .insight-report, .insight-metrics, .insight-months { gap: 9px; }
   .insight-card[data-slot="card"], .insight-metric { padding: 10px; }
   .insight-metric dt { gap: 5px; font-size: 0.77rem; }
   .insight-metric .section-icon { width: 26px; height: 26px; }
   .insight-metric .section-icon svg { width: 14px; height: 14px; }
+  .insight-months { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace { padding-top: 18px; }
   .archive-date[data-slot="card"] { padding: 11px; gap: 10px; }
   .archive-fields { width: 100%; display: grid; }
