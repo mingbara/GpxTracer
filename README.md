@@ -64,7 +64,7 @@ pnpm --dir frontend dev
 | `GET /api/tracks/{id}/summary` | 只取得指定檔案的摘要 |
 | `DELETE /api/tracks/{id}` | 刪除指定匯入的 GPX 原檔和軌跡，保留操作紀錄 |
 | `POST /api/tracks/{id}/gpx` | 下載原始 GPX 並寫入匯出紀錄 |
-| `GET /api/history` | 查看最近 30 筆紀錄。支援 `file_name` 檔名搜尋和 `before` 分頁 |
+| `GET /api/history` | 每頁 30 筆，預設最新在前。支援 `file_name` 檔名搜尋、`order=file_name` 檔名排序和 `before` 分頁 |
 
 ## 檢查
 

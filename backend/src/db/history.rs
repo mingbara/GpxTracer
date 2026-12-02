@@ -1,20 +1,27 @@
 use sqlx::{PgExecutor, PgPool};
 use uuid::Uuid;
 
-use crate::models::history::HistoryEvent;
+use crate::models::history::{HistoryEvent, HistoryOrder};
 
 pub(crate) async fn list(
     pool: &PgPool,
-    before: i64,
+    before: Option<i64>,
     limit: i64,
     file_name: Option<&str>,
+    order: HistoryOrder,
 ) -> Result<Vec<HistoryEvent>, sqlx::Error> {
-    sqlx::query_as(include_str!("sql/history/list.sql"))
-        .bind(before)
-        .bind(limit)
-        .bind(file_name)
-        .fetch_all(pool)
-        .await
+    match order {
+        HistoryOrder::Newest => {
+            sqlx::query_as(include_str!("sql/history/list.sql")).bind(before.unwrap_or(i64::MAX))
+        }
+        HistoryOrder::FileName => {
+            sqlx::query_as(include_str!("sql/history/list_by_name.sql")).bind(before)
+        }
+    }
+    .bind(limit)
+    .bind(file_name)
+    .fetch_all(pool)
+    .await
 }
 
 pub(super) async fn record_success<'e>(

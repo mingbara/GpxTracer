@@ -521,6 +521,17 @@
 .history-card[data-slot="card"] { overflow: clip; }
 .history-search { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
 .history-search label { flex: 0 1 320px; }
+.history-search .history-order { flex: 0 0 auto; margin-inline-start: auto; }
+.history-order select {
+  height: 44px;
+  padding-inline: 9px 5px;
+  border: 1px solid #8c9078;
+  border-radius: 8px;
+  background: var(--color-card);
+  color: var(--color-foreground);
+  font-size: 1rem;
+  cursor: pointer;
+}
 .history-input { position: relative; }
 .history-input svg { position: absolute; width: 17px; height: 17px; left: 10px; top: 13px; color: var(--color-muted-foreground); pointer-events: none; }
 .history-input input { padding-inline-start: 34px; }

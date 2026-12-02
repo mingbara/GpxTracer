@@ -3,7 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine, FileClock, MapPin, RefreshCw, Search,
 import { AlertDialog } from "radix-ui"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { deleteTrack, listHistory } from "@/lib/api"
+import { deleteTrack, listHistory, type HistoryOrder } from "@/lib/api"
 import { formatDate, formatFileSize, formatTime, type HistoryEvent } from "@/lib/tracks"
 
 const operations = {
@@ -38,6 +38,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
   const [retry, setRetry] = useState(0)
   const [draft, setDraft] = useState("")
   const [fileName, setFileName] = useState("")
+  const [order, setOrder] = useState<HistoryOrder>("newest")
   const [target, setTarget] = useState<DeleteTarget>()
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState("")
@@ -47,7 +48,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
   useEffect(() => {
     const controller = new AbortController()
 
-    listHistory(before, fileName, controller.signal).then(({ events, next_before }) => {
+    listHistory(before, fileName, order, controller.signal).then(({ events, next_before }) => {
       if (controller.signal.aborted) return
       setEvents((previous) => before === null ? events : [...previous, ...events])
       setNextBefore(next_before)
@@ -58,7 +59,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
     })
 
     return () => controller.abort()
-  }, [before, fileName, retry])
+  }, [before, fileName, order, retry])
 
   function refresh() {
     setLoading(true)
@@ -120,6 +121,16 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
               searchInput.current?.focus()
             }}>清除搜尋</Button>
           )}
+          <label className="history-order">
+            排序
+            <select value={order} onChange={(event) => {
+              setOrder(event.target.value === "file_name" ? "file_name" : "newest")
+              refresh()
+            }}>
+              <option value="newest">最新在前</option>
+              <option value="file_name">檔名 A–Z</option>
+            </select>
+          </label>
         </form>
         {error && <p role="alert" className="history-message error-text">{error}</p>}
         {events.length === 0 ? (
@@ -135,7 +146,7 @@ export default function History({ onTrack, onDeleted }: HistoryProps) {
             <table role="table" aria-label="GPX 操作紀錄">
               <thead role="rowgroup">
                 <tr role="row">
-                  <th role="columnheader" scope="col">檔案</th>
+                  <th role="columnheader" scope="col" aria-sort={order === "file_name" ? "ascending" : undefined}>檔案</th>
                   <th role="columnheader" scope="col">操作</th>
                   <th role="columnheader" scope="col">結果</th>
                   <th role="columnheader" scope="col">大小</th>

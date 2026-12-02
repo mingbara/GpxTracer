@@ -1,6 +1,7 @@
 mod archive;
 mod database;
 mod deletion;
+mod history;
 mod insights;
 mod tracks;
 
@@ -31,6 +32,8 @@ async fn postgres_api() {
     deletion::deletes_the_selected_import_and_preserves_history(&app).await;
     database.clear_data().await;
     insights::measures_timed_legs_and_local_days_across_chunks(&app).await;
+    database.clear_data().await;
+    history::orders_file_names_across_history_pages(&app).await;
 }
 
 async fn send(app: &Router, request: Request<Body>) -> Response {
