@@ -670,7 +670,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.insight-plot-scroll { overflow-x: auto; padding-bottom: 4px; }
+.insight-plot-scroll { overflow-x: auto; padding-block: 4px; margin-top: -4px; }
 .insight-plot { position: relative; isolation: isolate; display: grid; grid-auto-flow: column; }
 .insight-guides {
   position: absolute;
@@ -683,6 +683,33 @@
 }
 
 .insight-guides i { height: 1px; background: var(--color-border); }
+.insight-distance-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--plot-height);
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-copperwood-300);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.insight-line-track { position: relative; }
+.insight-distance-dot {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, 50%);
+  border: 2px solid var(--color-copperwood-300);
+  border-radius: 50%;
+  background: var(--color-card);
+}
 .insight-column {
   min-width: 0;
   display: grid;

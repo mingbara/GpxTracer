@@ -162,6 +162,7 @@ function InsightReport({ range, days, onMap }: { range: DateRange; days: Insight
           <p className="insight-method">距離按有時間的連續點計算，跨日路段計入抵達日期。</p>
         </Card>
       </div>
+      <DistanceChart periods={periods} onMap={onMap} cumulative />
       {dayIndex(range.through) - dayIndex(range.from) < 366 && (
         <ActivityCalendar range={range} days={days} onMap={onMap} />
       )}
