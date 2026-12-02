@@ -29,6 +29,7 @@ export function ArchiveTimeline({ days, selectedDay, error, onSelectDay, childre
             {days && <p>{formatNumber(days.length)} 天有紀錄</p>}
           </div>
         </div>
+        {selectedDay && <a className="section-jump" href="#track-view">回到地圖</a>}
       </div>
       {!days && <p className="timeline-message" role="status">{error ? "目前無法讀取時間軸。" : "正在讀取時間軸…"}</p>}
       {days?.length === 0 && <p className="timeline-message">這段日期範圍沒有 GPS 紀錄。</p>}

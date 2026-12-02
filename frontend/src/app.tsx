@@ -1,11 +1,10 @@
-import { useMemo, useRef, useState, type ChangeEvent } from "react"
+import { lazy, Suspense, useMemo, useRef, useState, type ChangeEvent } from "react"
 import {
   Activity, CircleAlert, CircleCheck, Clock3, Download, FileClock,
-  FileUp, FolderOpen, LoaderCircle, Map, MapPin, Mountain, Route, Upload,
+  FileUp, FolderOpen, LoaderCircle, Map, MapPin, Mountain, Route, Upload, X,
 } from "lucide-react"
 import { ArchiveDate } from "@/components/archive-date"
 import { ArchiveTimeline } from "@/components/archive-timeline"
-import { History } from "@/components/history"
 import { TrackList } from "@/components/track-list"
 import { TrackMap } from "@/components/track-map"
 import { Button } from "@/components/ui/button"
@@ -19,6 +18,8 @@ import { demoFile, demoTrack } from "@/lib/demo"
 import { formatDuration, formatNumber, type ArchiveMap, type TrackSummary } from "@/lib/tracks"
 
 type Notice = { type: "error" | "success"; message: string }
+
+const History = lazy(() => import("@/components/history"))
 
 const demoMap: ArchiveMap = {
   tracks: [{
@@ -194,6 +195,7 @@ export default function App() {
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="app">
+      <a className="skip-link" href="#workspace">跳至主要內容</a>
       <header className="masthead">
         <div className="masthead-inner">
           <button type="button" className="wordmark" onClick={() => setTab("map")} aria-label="GPX Tracer 軌跡地圖">
@@ -212,26 +214,25 @@ export default function App() {
         </div>
       </header>
 
-      <main className="workspace">
+      <main id="workspace" className="workspace" tabIndex={-1}>
         {progress && (
           <p className="notice" role="status">正在匯入 GPX · {formatNumber(progress.done)} / {formatNumber(progress.total)}</p>
         )}
         {notice && (
-          <div className={`notice ${notice.type}`} role={notice.type === "error" ? "alert" : "status"}>
-            {notice.type === "error" ? <CircleAlert /> : <CircleCheck />}
-            {notice.message}
+          <div className={`notice ${notice.type}`}>
+            <div className="notice-text" role={notice.type === "error" ? "alert" : "status"}>
+              {notice.type === "error" ? <CircleAlert /> : <CircleCheck />}
+              <span>{notice.message}</span>
+            </div>
+            <Button type="button" variant="ghost" size="icon" onClick={() => setNotice(undefined)} aria-label="關閉通知">
+              <X />
+            </Button>
           </div>
         )}
 
         <TabsContent value="map">
           <div className="page-heading">
             <div><h1>軌跡總覽</h1><p>依日期查看路線，或點選時間軸上的一天聚焦。</p></div>
-            {selected && selected.id !== demoTrack.id && (
-              <Button variant="outline" className="outline-action" onClick={download} disabled={exporting}>
-                {exporting ? <LoaderCircle className="animate-spin" /> : <Download />}
-                {exporting ? "匯出中…" : "匯出 GPX"}
-              </Button>
-            )}
           </div>
 
           {archiveError && (
@@ -241,10 +242,36 @@ export default function App() {
             </div>
           )}
 
+          <ArchiveDate latest={archive.latest} hasUndated={archive.calendar?.has_undated || filter === UNDATED}
+            selected={archive.selection} onSelect={selectRange} />
           <div className="dashboard">
-            <aside className="sidebar" aria-label="日期、時間軸與軌跡摘要">
-              <ArchiveDate latest={archive.latest} hasUndated={archive.calendar?.has_undated || filter === UNDATED}
-                selected={archive.selection} onSelect={selectRange} />
+            {overview?.tracks.length ? (
+              <TrackView
+                overview={overview}
+                focusMap={focusMap?.data}
+                focusedDay={focusedDay}
+                onClearFocus={clearFocus}
+                selectedId={selected?.id}
+                selection={archive.selection}
+              />
+            ) : (
+              <Card className="map-loading">
+                <Map size={26} />
+                <p role="status">{
+                  overview
+                    ? archive.selection === UNDATED ? "沒有無時間資料的軌跡。" : "這段日期範圍沒有軌跡。"
+                    : archive.overview?.error || archive.calendarError ? "目前無法顯示軌跡地圖。" : "正在讀取軌跡地圖…"
+                }</p>
+                {overview && archive.latest && archive.selection !== UNDATED && (
+                  <Button variant="outline" onClick={() => {
+                    const latest = archive.latest
+                    if (latest) selectRange({ from: latest, through: latest })
+                  }}>查看最新紀錄</Button>
+                )}
+              </Card>
+            )}
+
+            <aside id="archive-sidebar" className="sidebar" aria-label="時間軸與軌跡摘要" tabIndex={-1}>
               {dated ? (
                 <ArchiveTimeline
                   key={archive.scope}
@@ -278,7 +305,7 @@ export default function App() {
               )}
 
               {selected && (
-                <Card className="sidebar-card stats-card">
+                <Card className="sidebar-card">
                   <div className="panel-heading">
                     <span className="section-icon"><Activity /></span>
                     <div><h2>原檔摘要</h2><p>{selected.file_name}</p></div>
@@ -289,34 +316,24 @@ export default function App() {
                     <div><dt><Mountain /> 累計爬升</dt><dd>{selected.ascent_m === null ? "—" : <>{formatNumber(Math.round(selected.ascent_m))} <small>m</small></>}</dd></div>
                     <div><dt><MapPin /> GPS 點數</dt><dd>{formatNumber(selected.point_count)}</dd></div>
                   </dl>
+                  {selected.id !== demoTrack.id && (
+                    <Button variant="outline" className="export-action" onClick={download} disabled={exporting}>
+                      {exporting ? <LoaderCircle className="animate-spin" /> : <Download />}
+                      {exporting ? "匯出中…" : "匯出 GPX"}
+                    </Button>
+                  )}
                 </Card>
               )}
             </aside>
-
-            {overview?.tracks.length ? (
-              <TrackView
-                overview={overview}
-                focusMap={focusMap?.data}
-                focusedDay={focusedDay}
-                onClearFocus={clearFocus}
-                selectedId={selected?.id}
-                selection={archive.selection}
-              />
-            ) : (
-              <Card className="map-loading">
-                <Map size={26} />
-                <p role="status">{
-                  overview
-                    ? archive.selection === UNDATED ? "沒有無時間資料的軌跡。" : "這段日期範圍沒有軌跡。"
-                    : archive.overview?.error || archive.calendarError ? "目前無法顯示軌跡地圖。" : "正在讀取軌跡地圖…"
-                }</p>
-              </Card>
-            )}
           </div>
         </TabsContent>
 
         <TabsContent value="history">
-          {tab === "history" && <History key={historyRevision} onTrack={openHistoryTrack} onDeleted={trackDeleted} />}
+          {tab === "history" && (
+            <Suspense fallback={<p role="status">載入操作紀錄中…</p>}>
+              <History key={historyRevision} onTrack={openHistoryTrack} onDeleted={trackDeleted} />
+            </Suspense>
+          )}
         </TabsContent>
       </main>
     </Tabs>
@@ -336,14 +353,21 @@ function TrackView({ overview, focusMap, focusedDay, onClearFocus, selectedId, s
       : `${selection.from.replaceAll("-", "/")} 至 ${selection.through.replaceAll("-", "/")}`
 
   return (
-    <section className="track-view" aria-label="所選日期範圍的軌跡地圖">
+    <section id="track-view" className="track-view" aria-label="所選日期範圍的軌跡地圖" tabIndex={-1}>
       <Card className="map-card">
         <div className="map-card-header">
           <div className="panel-heading">
             <span className="section-icon"><Map /></span>
             <div><h2>路線地圖</h2><p>{label}</p></div>
           </div>
-          {selection && <span className="map-count">{formatNumber(overview.tracks.length)} 筆軌跡</span>}
+          <div className="map-card-actions">
+            {selection
+              ? <span className="map-count"><Route />{formatNumber(overview.tracks.length)} 筆軌跡</span>
+              : <span className="map-count demo-tag">示範軌跡</span>}
+            {selection && selection !== UNDATED && (
+              <a className="section-jump" href="#archive-sidebar">前往時間軸</a>
+            )}
+          </div>
         </div>
         <TrackMap
           tracks={overview.tracks}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { canvas, circleMarker, latLngBounds, layerGroup, type LatLngTuple } from "leaflet"
-import { MapContainer, Polyline, TileLayer, useMap } from "react-leaflet"
+import { MapContainer, Polyline, ScaleControl, TileLayer, useMap } from "react-leaflet"
 import { LocateFixed, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { MapTrack } from "@/lib/tracks"
@@ -65,6 +65,7 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, sele
         maxZoom={19}
         zoomControl={false}
         zoomAnimation={false}
+        fadeAnimation={false}
         preferCanvas
         scrollWheelZoom={false}
         aria-label="GPS 軌跡地圖"
@@ -78,6 +79,7 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, sele
           }}
         />
         <RouteLayers geometry={geometry} focus={focus} selected={selected} />
+        <ScaleControl position="bottomleft" imperial={false} />
         <MapControls geometry={geometry} clearFocus={focusedDay ? onClearFocus : undefined} />
       </MapContainer>
       {tileStatus === "failed" && <span className="map-tile-status" role="status">底圖暫時無法載入</span>}

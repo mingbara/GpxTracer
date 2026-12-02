@@ -29,7 +29,7 @@ function formatHistoryTime(timestamp: string) {
   return `${formatDate(timestamp)} ${formatTime(timestamp)}.${milliseconds}`
 }
 
-export function History({ onTrack, onDeleted }: HistoryProps) {
+export default function History({ onTrack, onDeleted }: HistoryProps) {
   const [events, setEvents] = useState<HistoryEvent[]>([])
   const [before, setBefore] = useState<number | null>(null)
   const [nextBefore, setNextBefore] = useState<number | null>(null)
