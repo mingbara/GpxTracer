@@ -15,6 +15,7 @@ pub fn build_router(pool: PgPool) -> Router {
         .route("/api/tracks/{id}", get(tracks::detail))
         .route("/api/tracks/{id}/summary", get(tracks::summary))
         .route("/api/archive/days", get(archive::days))
+        .route("/api/archive/timeline", get(archive::timeline))
         .route("/api/archive/map", get(archive::map))
         .route("/api/archive/tracks", get(archive::tracks))
         .route("/api/tracks/{id}/gpx", post(tracks::export))
