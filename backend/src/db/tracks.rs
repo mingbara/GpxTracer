@@ -75,6 +75,10 @@ pub(crate) async fn insert(
         .bind(Json(&gpx.segments))
         .execute(&mut *transaction)
         .await?;
+    sqlx::query(include_str!("sql/tracks/store_distances.sql"))
+        .bind(id)
+        .execute(&mut *transaction)
+        .await?;
 
     history::record_success(&mut *transaction, "import", Some(id), file_name, size).await?;
     transaction.commit().await?;

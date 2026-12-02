@@ -1,6 +1,7 @@
 mod archive;
 mod database;
 mod deletion;
+mod insights;
 mod tracks;
 
 use axum::{
@@ -28,6 +29,8 @@ async fn postgres_api() {
         .await;
     database.clear_data().await;
     deletion::deletes_the_selected_import_and_preserves_history(&app).await;
+    database.clear_data().await;
+    insights::measures_timed_legs_and_local_days_across_chunks(&app).await;
 }
 
 async fn send(app: &Router, request: Request<Body>) -> Response {

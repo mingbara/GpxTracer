@@ -4,7 +4,7 @@ use sqlx::{FromRow, PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::models::{
-    archive::{TimeRange, TimelineDay},
+    archive::{InsightDay, TimeRange, TimelineDay},
     geometry::TrackChunk,
     track::TrackSummary,
 };
@@ -55,6 +55,19 @@ pub(crate) async fn timeline(
     zone: &str,
 ) -> Result<Vec<TimelineDay>, sqlx::Error> {
     sqlx::query_as(include_str!("sql/archive/timeline.sql"))
+        .bind(range.start)
+        .bind(range.end)
+        .bind(zone)
+        .fetch_all(pool)
+        .await
+}
+
+pub(crate) async fn insights(
+    pool: &PgPool,
+    range: TimeRange,
+    zone: &str,
+) -> Result<Vec<InsightDay>, sqlx::Error> {
+    sqlx::query_as(include_str!("sql/archive/insights.sql"))
         .bind(range.start)
         .bind(range.end)
         .bind(zone)

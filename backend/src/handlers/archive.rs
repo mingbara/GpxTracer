@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::{
     db,
     error::ApiError,
-    models::archive::{ArchiveMap, Calendar, TimeRange, TimelineDay, TrackPage},
+    models::archive::{ArchiveMap, Calendar, InsightDay, TimeRange, TimelineDay, TrackPage},
     services,
 };
 
@@ -84,6 +84,18 @@ pub(crate) async fn timeline(
         .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供時間軸的日期範圍。"))?;
     validate_timezone(&pool, &query.tz).await?;
     Ok(Json(db::archive::timeline(&pool, range, &query.tz).await?))
+}
+
+pub(crate) async fn insights(
+    State(pool): State<PgPool>,
+    Query(query): Query<DatedRangeQuery>,
+) -> Result<Json<Vec<InsightDay>>, ApiError> {
+    let range = query
+        .range
+        .time_range()?
+        .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供洞察的日期範圍。"))?;
+    validate_timezone(&pool, &query.tz).await?;
+    Ok(Json(db::archive::insights(&pool, range, &query.tz).await?))
 }
 
 #[derive(Deserialize)]

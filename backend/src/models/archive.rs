@@ -24,6 +24,13 @@ pub(crate) struct TimelineDay {
     point_count: i64,
 }
 
+#[derive(FromRow, Serialize)]
+pub(crate) struct InsightDay {
+    day: NaiveDate,
+    point_count: i64,
+    distance_m: f64,
+}
+
 #[derive(Serialize)]
 pub(crate) struct TrackPage {
     pub(crate) tracks: Vec<TrackSummary>,

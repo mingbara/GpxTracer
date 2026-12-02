@@ -10,7 +10,7 @@ docker compose up --build -d
 
 開啟 [http://localhost:8080](http://localhost:8080)。可以先預覽內建的布里斯本河畔示範軌跡，或按「匯入示範 GPX」練習完整流程。示範路線的座標取自 OpenStreetMap，時間和海拔為示範資料。 [OpenStreetMap 著作權資訊](https://www.openstreetmap.org/copyright)
 
-- Rust、Axum 和 SQLx 提供 API，啟動時會自動執行資料庫 migration。首次升級日期索引時會處理既有軌跡，時間取決於資料量。
+- Rust、Axum 和 SQLx 提供 API，啟動時會自動執行資料庫 migration。首次升級日期索引或洞察統計時會處理既有軌跡，時間取決於資料量。
 - React、shadcn/ui 和 Leaflet 提供地圖、日期範圍及操作紀錄，前端使用 pnpm 管理套件。
 - PostgreSQL 17 將 GPX 原檔與紀錄保存在 Compose 的 `pgdata` 具名 volume。執行 `docker compose down` 後資料仍會保留。
 
@@ -55,6 +55,7 @@ pnpm --dir frontend dev
 | `GET /api/tracks` | 列出已匯入檔案的摘要 |
 | `GET /api/archive/days?tz=Asia%2FTaipei` | 取得所選時區中有紀錄的日期，以及是否有無時間資料的檔案 |
 | `GET /api/archive/timeline` | 按所選時區 `tz` 取得範圍內每日的檔案數及 GPS 點數，使用與地圖相同的 `start` 和 `end` |
+| `GET /api/archive/insights` | 按所選時區 `tz` 取得每日的移動距離（公尺）及 GPS 點數，使用與地圖相同的 `start` 和 `end` |
 | `GET /api/archive/tracks` | 每頁 30 筆。以 RFC 3339 的 `start` 和 `end` 選擇範圍，包含起點。省略範圍可查無時間檔案，下一頁用回應的 `next_before` 作為 `before` |
 | `GET /api/archive/map` | 取得同一範圍內所有檔案的繪圖座標，提供 `sampled` 識別是否有抽樣 |
 | `GET /api/tracks/{id}` | 取得檔案的座標與時間。可用 `start` 和 `end` 取得範圍內片段，並加上 `preview=true` 降低預覽點數 |
