@@ -67,7 +67,7 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, sele
         zoomAnimation={false}
         fadeAnimation={false}
         preferCanvas
-        scrollWheelZoom={false}
+        scrollWheelZoom
         aria-label="GPS 軌跡地圖"
       >
         <TileLayer

@@ -283,6 +283,8 @@
 .date-inputs input::-webkit-datetime-edit { padding: 0; }
 .date-separator { display: grid; place-items: center; min-height: 44px; color: var(--color-muted-foreground); font-size: 0.78rem; }
 .archive-form-error { width: 100%; color: var(--color-destructive); font-size: 0.825rem; }
+.date-actions { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 5px; }
+.date-actions [data-size="icon"] { width: 44px; height: 44px; }
 .apply-dates[data-slot="button"] { min-height: 44px; font-weight: 670; }
 .date-shortcuts {
   display: flex;
@@ -633,7 +635,6 @@
   .date-inputs input, .history-input input { font-size: 1rem; }
   .date-inputs input { padding-inline: 6px; }
   .date-inputs { gap: 5px; }
-  .archive-fields [type="submit"] { width: 100%; }
   .map-card-header, .sidebar-card[data-slot="card"] { padding: 10px; }
   .map-count svg { display: none; }
   .map-card-header .section-icon { display: none; }

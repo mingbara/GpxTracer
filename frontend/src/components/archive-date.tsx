@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react"
-import { ArrowRight, CalendarDays } from "lucide-react"
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { filterKey, UNDATED, type ArchiveFilter, type DateRange } from "@/lib/archive"
@@ -19,6 +19,14 @@ function recentRange(latest: string, days: number): DateRange {
   return { from: offsetDay(latest, 1 - days) ?? firstDay, through: latest }
 }
 
+function offsetRange(range: DateRange, offset: number): DateRange | undefined {
+  if (range.from.length !== 10 || range.through.length !== 10 || range.from > range.through) return
+
+  const from = offsetDay(range.from, offset)
+  const through = offsetDay(range.through, offset)
+  if (from && through) return { from, through }
+}
+
 interface ArchiveDateProps {
   latest?: string
   hasUndated?: boolean
@@ -35,6 +43,8 @@ export function ArchiveDate({ latest, hasUndated, selected, onSelect }: ArchiveD
   const currentDraft = draft?.scope === scope ? draft : undefined
   const range = currentDraft?.range ?? initial
   const invalid = currentDraft?.invalid ?? false
+  const previousRange = offsetRange(range, -1)
+  const nextRange = offsetRange(range, 1)
 
   function apply(filter: ArchiveFilter) {
     setDraft(undefined)
@@ -68,7 +78,19 @@ export function ArchiveDate({ latest, hasUndated, selected, onSelect }: ArchiveD
               onChange={(event) => setDraft({ scope, range: { ...range, through: event.target.value } })} />
           </label>
         </div>
-        <Button className="apply-dates" type="submit">顯示軌跡 <ArrowRight /></Button>
+        <div className="date-actions">
+          <Button type="button" variant="outline" size="icon" disabled={!previousRange}
+            aria-label="日期範圍往前一天" title="日期範圍往前一天"
+            onClick={() => previousRange && apply(previousRange)}>
+            <ChevronLeft />
+          </Button>
+          <Button className="apply-dates" type="submit">顯示軌跡 <ArrowRight /></Button>
+          <Button type="button" variant="outline" size="icon" disabled={!nextRange}
+            aria-label="日期範圍往後一天" title="日期範圍往後一天"
+            onClick={() => nextRange && apply(nextRange)}>
+            <ChevronRight />
+          </Button>
+        </div>
         {invalid && <p id={errorId} className="archive-form-error" role="alert">結束日期須等於或晚於起始日期。</p>}
       </form>
       {(latest || hasUndated) && (
