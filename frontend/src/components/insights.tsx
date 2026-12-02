@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Activity, CalendarDays, ChartNoAxesCombined, CircleAlert, Flame, MapPin, Route, Upload } from "lucide-react"
 import { ArchiveDate } from "@/components/archive-date"
 import { ActivityCalendar, DistanceChart, displayRange } from "@/components/insight-visuals"
+import { CumulativeDistanceChart } from "@/components/cumulative-distance-chart"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { getInsights, type ArchiveCalendar } from "@/lib/api"
@@ -162,7 +163,7 @@ function InsightReport({ range, days, onMap }: { range: DateRange; days: Insight
           <p className="insight-method">距離按有時間的連續點計算，跨日路段計入抵達日期。</p>
         </Card>
       </div>
-      <DistanceChart periods={periods} onMap={onMap} cumulative />
+      <CumulativeDistanceChart range={range} days={days} onMap={onMap} />
       {dayIndex(range.through) - dayIndex(range.from) < 366 && (
         <ActivityCalendar range={range} days={days} onMap={onMap} />
       )}

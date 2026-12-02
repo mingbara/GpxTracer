@@ -698,17 +698,16 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.insight-line-track { position: relative; }
-.insight-distance-dot {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  transform: translate(-50%, 50%);
-  border: 2px solid var(--color-copperwood-300);
-  border-radius: 50%;
-  background: var(--color-card);
+.insight-cumulative-plot { position: relative; isolation: isolate; height: var(--plot-height); }
+.insight-cumulative-plot .insight-guides { inset: 0; }
+.insight-cumulative-dates {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 7px;
+  color: var(--color-olive-leaf-400);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 .insight-column {
   min-width: 0;

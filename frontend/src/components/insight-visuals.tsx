@@ -1,14 +1,14 @@
-import { CalendarDays, ChartColumn, MapPin, TrendingUp } from "lucide-react"
+import { CalendarDays, ChartColumn, MapPin } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import type { DateRange } from "@/lib/archive"
-import { dayAt, dayIndex, formatKilometers, monthRanges, type InsightDay, type InsightPeriod } from "@/lib/insights"
+import { dayAt, dayIndex, distanceTicks, formatKilometers, monthRanges, type InsightDay, type InsightPeriod } from "@/lib/insights"
 import { formatNumber } from "@/lib/tracks"
 
 interface Drilldown {
   onMap: (range: DateRange) => void
 }
 
-function displayDay(day: string) {
+export function displayDay(day: string) {
   return day.replaceAll("-", "/")
 }
 
@@ -16,30 +16,14 @@ export function displayRange({ from, through }: DateRange) {
   return from === through ? displayDay(from) : `${displayDay(from)} 至 ${displayDay(through)}`
 }
 
-export function DistanceChart({ periods, onMap, cumulative = false }: Drilldown & {
-  periods: InsightPeriod[]
-  cumulative?: boolean
-}) {
-  let total = 0
-  const values = periods.map(({ distance }) => {
-    total += distance
-    return cumulative ? total : distance
-  })
-  const max = Math.max(...values)
-  const step = max > 0 ? Math.max(10, 10 ** Math.floor(Math.log10(max / 3))) : 1000
-  const tick = Math.ceil(max / (step * 3)) * step || step
-  const ticks = [3 * tick, 2 * tick, tick, 0]
-  const heights = values.map((value) => value / ticks[0] * 100)
-  const Icon = cumulative ? TrendingUp : ChartColumn
+export function DistanceChart({ periods, onMap }: Drilldown & { periods: InsightPeriod[] }) {
+  const ticks = distanceTicks(Math.max(...periods.map(({ distance }) => distance)))
 
   return (
     <Card className="insight-card">
       <div className="panel-heading">
-        <span className="section-icon"><Icon /></span>
-        <div>
-          <h2>{cumulative ? "累積公里數" : "距離趨勢"}</h2>
-          <p>{cumulative ? "公里 · 從所選起始日逐段加總" : "公里 · 選擇圖中的期間查看地圖"}</p>
-        </div>
+        <span className="section-icon"><ChartColumn /></span>
+        <div><h2>距離趨勢</h2><p>公里 · 選擇圖中的期間查看地圖</p></div>
       </div>
       <div className="insight-chart">
         <div className="insight-axis" aria-hidden>
@@ -51,29 +35,15 @@ export function DistanceChart({ periods, onMap, cumulative = false }: Drilldown 
             minWidth: periods.length * 44,
           }}>
             <div className="insight-guides" aria-hidden>{ticks.map((value) => <i key={value} />)}</div>
-            {cumulative && (
-              <svg className="insight-distance-line" viewBox={`0 0 ${periods.length} 100`}
-                preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                <polyline vectorEffect="non-scaling-stroke"
-                  points={["0,100", ...heights.map((height, index) => `${index + 0.5},${100 - height}`)].join(" ")} />
-              </svg>
-            )}
-            {periods.map(({ range, label, activeDays }, index) => {
-              const prefix = cumulative ? "累積 " : ""
-              const description = `${displayRange(range)}，${prefix}${formatKilometers(values[index])} 公里，${activeDays} 天有紀錄`
+            {periods.map(({ range, label, distance, activeDays }) => {
+              const description = `${displayRange(range)}，${formatKilometers(distance)} 公里，${activeDays} 天有紀錄`
               return (
                 <button className="insight-column" key={range.from} type="button"
                   aria-label={`${description}，在地圖上查看`} title={description} disabled={!activeDays}
                   onClick={() => onMap(range)}>
-                  {cumulative ? (
-                    <span className="insight-line-track" aria-hidden>
-                      {activeDays > 0 && <i className="insight-distance-dot" style={{ bottom: `${heights[index]}%` }} />}
-                    </span>
-                  ) : (
-                    <span className="insight-bar-track" aria-hidden>
-                      <span className="insight-bar" style={{ height: `${heights[index]}%` }} />
-                    </span>
-                  )}
+                  <span className="insight-bar-track" aria-hidden>
+                    <span className="insight-bar" style={{ height: `${distance / ticks[0] * 100}%` }} />
+                  </span>
                   <span className="insight-column-label" aria-hidden>{label}</span>
                 </button>
               )
@@ -82,16 +52,16 @@ export function DistanceChart({ periods, onMap, cumulative = false }: Drilldown 
         </div>
       </div>
       <details className="insight-details">
-        <summary>{cumulative ? "查看累積公里明細" : "查看距離明細"}</summary>
+        <summary>查看距離明細</summary>
         <table>
-          <thead><tr><th scope="col">期間</th><th scope="col">{cumulative ? "累積公里" : "公里"}</th><th scope="col">紀錄天數</th></tr></thead>
+          <thead><tr><th scope="col">期間</th><th scope="col">公里</th><th scope="col">紀錄天數</th></tr></thead>
           <tbody>
-            {periods.map(({ range, activeDays }, index) => (
+            {periods.map(({ range, distance, activeDays }) => (
               <tr key={range.from}>
                 <th scope="row">{activeDays
                   ? <button className="insight-date-link" type="button" onClick={() => onMap(range)}>{displayRange(range)}</button>
                   : displayRange(range)}</th>
-                <td>{formatKilometers(values[index])}</td>
+                <td>{formatKilometers(distance)}</td>
                 <td>{formatNumber(activeDays)}</td>
               </tr>
             ))}

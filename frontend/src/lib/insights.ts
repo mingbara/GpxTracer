@@ -21,6 +21,20 @@ export function formatKilometers(meters: number) {
   return kilometers.format(meters / 1000)
 }
 
+export function distanceTicks(max: number) {
+  const step = max > 0 ? Math.max(10, 10 ** Math.floor(Math.log10(max / 3))) : 1000
+  const tick = Math.ceil(max / (step * 3)) * step || step
+  return [3 * tick, 2 * tick, tick, 0]
+}
+
+export function dailyDistanceTotals(days: InsightDay[]) {
+  let total = 0
+  return days.map((day) => {
+    total += day.distance_m
+    return { ...day, index: dayIndex(day.day), total }
+  })
+}
+
 export function dayIndex(day: string) {
   return Date.parse(`${day}T00:00:00Z`) / millisecondsPerDay
 }
