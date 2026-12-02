@@ -755,9 +755,10 @@
 .insight-heatmap span { text-align: center; color: var(--color-muted-foreground); font-size: 0.69rem; }
 .insight-heatmap i { width: 100%; aspect-ratio: 1; }
 .insight-calendar-legend i, .insight-heatmap i { display: block; border-radius: 3px; border: 1px solid #d8dac9; background: #eceee2; }
-.insight-calendar-legend i[data-level="1"], .insight-heatmap i[data-level="1"] { background: #bbc69c; border-color: var(--color-olive-leaf); }
-.insight-calendar-legend i[data-level="2"], .insight-heatmap i[data-level="2"] { background: var(--color-olive-leaf); border-color: var(--color-olive-leaf); }
-.insight-calendar-legend i[data-level="3"], .insight-heatmap i[data-level="3"] { background: var(--color-black-forest); border-color: var(--color-black-forest); }
+.insight-calendar-legend i[data-level="1"], .insight-heatmap i[data-level="1"] { background: var(--color-sunlit-clay-900); border-color: var(--color-copperwood); }
+.insight-calendar-legend i[data-level="2"], .insight-heatmap i[data-level="2"] { background: #bbc69c; border-color: var(--color-olive-leaf); }
+.insight-calendar-legend i[data-level="3"], .insight-heatmap i[data-level="3"] { background: var(--color-olive-leaf); border-color: var(--color-olive-leaf); }
+.insight-calendar-legend i[data-level="4"], .insight-heatmap i[data-level="4"] { background: var(--color-black-forest); border-color: var(--color-black-forest); }
 
 .insight-month-days .insight-date-link { width: 100%; }
 .insight-month-days .insight-date-link span { margin-inline-start: auto; white-space: nowrap; }
