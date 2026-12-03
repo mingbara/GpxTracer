@@ -58,12 +58,16 @@ export function filterKey(filter?: ArchiveFilter) {
   return `${filter.from}:${filter.through}`
 }
 
-export function rangeParams(filter: ArchiveFilter) {
-  if (filter === UNDATED) return new URLSearchParams()
-
-  const start = new Date(`${filter.from}T00:00:00`)
-  const end = new Date(`${filter.through}T00:00:00`)
+export function rangeBounds(range: DateRange) {
+  const start = new Date(`${range.from}T00:00:00`)
+  const end = new Date(`${range.through}T00:00:00`)
   end.setDate(end.getDate() + 1)
   end.setHours(0, 0, 0, 0)
+  return { start, end }
+}
+
+export function rangeParams(filter: ArchiveFilter) {
+  if (filter === UNDATED) return new URLSearchParams()
+  const { start, end } = rangeBounds(filter)
   return new URLSearchParams({ start: start.toISOString(), end: end.toISOString() })
 }

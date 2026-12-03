@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import { canvas, circleMarker, latLngBounds, layerGroup, svg, type LatLngTuple } from "leaflet"
 import { CircleMarker, MapContainer, Polyline, ScaleControl, TileLayer, Tooltip, useMap } from "react-leaflet"
 import { LocateFixed, Minus, Pause, Play, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { journeyPlaceName, type JourneyEntry } from "@/lib/archive"
+import type { ReplaySelection } from "@/lib/replay"
 import type { MapTrack } from "@/lib/tracks"
 
 const mapColors = { route: "#606c38", focused: "#bc6c25", selected: "#704016", outline: "#fffef9" }
@@ -11,6 +12,7 @@ const defaultCenter: LatLngTuple = [23.7, 120.95]
 const tiles = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 const attribution = import.meta.env.VITE_MAP_ATTRIBUTION
   || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+const MapReplay = lazy(() => import("@/components/map-replay"))
 
 function getGeometry(tracks: MapTrack[], origin = tracks[0]?.segments[0]?.points[0]?.[1] ?? 0) {
   const bounds = latLngBounds([])
@@ -47,9 +49,10 @@ interface TrackMapProps {
   onClearFocus: () => void
   journeyEntry?: JourneyEntry
   selectedId?: string
+  replay?: ReplaySelection
 }
 
-export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, journeyEntry, selectedId }: TrackMapProps) {
+export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, journeyEntry, selectedId, replay }: TrackMapProps) {
   const geometry = useMemo(() => getGeometry(tracks), [tracks])
   const focus = useMemo(() => focusedTracks
     ? focusedTracks === tracks ? geometry : getGeometry(focusedTracks, geometry.origin)
@@ -103,6 +106,12 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, jour
         <MapControls geometry={geometry} clearFocus={focusedDay ? onClearFocus : undefined}
           motionPaused={motionPaused} onToggleMotion={movement
             ? () => setPausedEntry(motionPaused ? undefined : journeyEntry) : undefined} />
+        {replay && !journeyEntry && (
+          <Suspense fallback={null}>
+            <MapReplay key={`${replay.key}:${focusedDay ?? ""}`}
+              selection={replay} origin={geometry.origin} focusedDay={focusedDay} />
+          </Suspense>
+        )}
       </MapContainer>
       {tileStatus === "failed" && <span className="map-tile-status" role="status">底圖暫時無法載入</span>}
       <div className="map-legend" aria-label="地圖圖例">

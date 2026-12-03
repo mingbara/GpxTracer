@@ -18,6 +18,7 @@ import {
 } from "@/lib/archive"
 import { useArchive, useArchiveMap } from "@/lib/use-archive"
 import { useTrackPage } from "@/lib/use-track-page"
+import type { ReplaySelection } from "@/lib/replay"
 import { demoFile, demoTrack } from "@/lib/demo"
 import { formatDuration, formatNumber, type ArchiveMap, type TrackSummary } from "@/lib/tracks"
 
@@ -301,6 +302,8 @@ export default function App() {
                 onPlaceSaved={placeSaved}
                 selectedId={selected?.id}
                 selection={archive.selection}
+                replay={archive.selection && archive.selection !== UNDATED && timelineDays?.length
+                  ? { key: `${archive.scope}:${archiveRevision}`, range: archive.selection, days: timelineDays } : undefined}
               />
             ) : (
               <Card className="map-loading">
@@ -416,7 +419,7 @@ export default function App() {
 }
 
 function TrackView({
-  overview, focusMap, focusedDay, onClearFocus, journeyEntry, onClearJourney, onPlaceSaved, selectedId, selection,
+  overview, focusMap, focusedDay, onClearFocus, journeyEntry, onClearJourney, onPlaceSaved, selectedId, selection, replay,
 }: {
   overview: ArchiveMap
   focusMap?: ArchiveMap
@@ -427,6 +430,7 @@ function TrackView({
   onPlaceSaved: (place: NamedPlace) => void
   selectedId?: string
   selection?: ArchiveFilter
+  replay?: ReplaySelection
 }) {
   const label = !selection ? demoTrack.name : selection === UNDATED ? "無時間資料"
     : selection.from === selection.through ? selection.from.replaceAll("-", "/")
@@ -469,6 +473,7 @@ function TrackView({
           onClearFocus={onClearFocus}
           journeyEntry={journeyEntry}
           selectedId={selection ? selectedId : undefined}
+          replay={replay}
         />
         {(overview.sampled || focusMap?.sampled) && <p className="sampled-track">地圖使用抽樣預覽。匯出 GPX 可取得所有記錄點。</p>}
       </Card>
