@@ -80,11 +80,18 @@ function CumulativePlot({ range, totals, onMap }: {
   const ticks = distanceTicks(totals.at(-1)?.total ?? 0)
   const axisMaximum = ticks[0]
   const line = useMemo(() => {
-    const steps = totals.filter(({ distance_m }) => distance_m > 0).map(({ index, total }) => {
-      const height = total / axisMaximum * 100
-      return `H${index - first}V${100 - height}`
-    })
-    return ["M0,100", ...steps, `H${dayCount}`].join(" ")
+    let y = 100
+    const path = ["M0,100"]
+    for (const { index, distance_m, total } of totals) {
+      if (distance_m <= 0) continue
+      const day = index - first
+      const nextY = 100 - total / axisMaximum * 100
+      // Ease between day centers while keeping every daily value on the line.
+      path.push(`H${Math.max(0, day - 0.5)}C${day},${y} ${day},${nextY} ${day + 0.5},${nextY}`)
+      y = nextY
+    }
+    path.push(`H${dayCount}`)
+    return path.join(" ")
   }, [axisMaximum, dayCount, first, totals])
   const labels = dayCount === 1 ? [range.from]
     : dayCount < 4 ? [range.from, range.through]
@@ -145,7 +152,7 @@ function CumulativePlot({ range, totals, onMap }: {
   }
 
   return (
-    <div className="insight-chart">
+    <div className="insight-chart insight-cumulative-chart">
       <div className="insight-axis" aria-hidden>
         {ticks.map((value) => <span key={value}>{formatKilometers(value)}</span>)}
       </div>

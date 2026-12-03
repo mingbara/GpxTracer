@@ -658,6 +658,8 @@
   gap: 7px;
 }
 
+.insight-cumulative-chart { --plot-height: clamp(230px, 34svh, 330px); }
+
 .insight-axis {
   display: flex;
   height: var(--plot-height);
