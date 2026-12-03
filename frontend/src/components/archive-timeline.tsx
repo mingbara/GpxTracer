@@ -6,6 +6,7 @@ import type { TimelineDay } from "@/lib/archive"
 import { formatNumber } from "@/lib/tracks"
 
 const DATES_PER_PAGE = 45
+const weekday = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" })
 
 interface ArchiveTimelineProps {
   days?: TimelineDay[]
@@ -48,7 +49,10 @@ export function ArchiveTimeline({ days, selectedDay, error, onSelectDay, childre
                 >
                   <span className="timeline-dot" aria-hidden />
                   <span className="timeline-day-caption">
-                    <time dateTime={day}>{day.replaceAll("-", "/")}</time>
+                    <time dateTime={day}>
+                      {day.replaceAll("-", "/")}{" "}
+                      <span lang="en">{weekday.format(new Date(`${day}T00:00:00Z`))}</span>
+                    </time>
                     <small>{formatNumber(track_count)} 筆軌跡 · {formatNumber(point_count)} 個 GPS 點</small>
                   </span>
                   <ChevronDown size={16} aria-hidden />
