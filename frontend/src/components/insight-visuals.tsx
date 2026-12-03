@@ -1,3 +1,4 @@
+import { useRef, useState, type KeyboardEvent } from "react"
 import { CalendarDays, ChartColumn, MapPin } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import type { DateRange } from "@/lib/archive"
@@ -85,6 +86,91 @@ function calendarDistance(distance: number) {
   return distance > 0 && distance < 10 ? "少於 0.01 km" : `${formatKilometers(distance)} km`
 }
 
+interface CalendarCell {
+  day: string
+  level: number
+  distance: string
+}
+
+function CalendarHeatmap({ cells, offset, label }: { cells: CalendarCell[]; offset: number; label: string }) {
+  const buttons = useRef<(HTMLButtonElement | null)[]>([])
+  const [hovered, setHovered] = useState<number>()
+  const [focused, setFocused] = useState<number>()
+  const activeIndex = hovered ?? focused
+  const active = activeIndex === undefined ? undefined : cells[activeIndex]
+  const activeGridIndex = offset + (activeIndex ?? 0)
+  const activeColumn = (activeGridIndex % 7 + 0.5) / 7 * 100
+
+  function moveFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number
+    switch (event.key) {
+      case "ArrowLeft":
+        next = index - 1
+        break
+      case "ArrowRight":
+        next = index + 1
+        break
+      case "ArrowUp":
+        next = index - 7
+        break
+      case "ArrowDown":
+        next = index + 7
+        break
+      case "Home":
+        next = 0
+        break
+      case "End":
+        next = cells.length - 1
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    setHovered(undefined)
+    buttons.current[Math.max(0, Math.min(cells.length - 1, next))]?.focus()
+  }
+
+  return (
+    <div className="insight-heatmap" role="group" aria-label={`${label}每日公里數`}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "touch") return
+        setHovered(undefined)
+        if (!event.currentTarget.querySelector(":focus-visible")) setFocused(undefined)
+      }}
+      onPointerCancel={() => setHovered(undefined)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setFocused(undefined)
+          setHovered(undefined)
+        }
+      }}>
+      {["日", "一", "二", "三", "四", "五", "六"].map((weekday) => <span key={weekday} aria-hidden>{weekday}</span>)}
+      {cells.map(({ day, distance, level }, index) => (
+        <button key={day} className="insight-heat-cell" type="button" data-level={level}
+          ref={(button) => { buttons.current[index] = button }}
+          style={index === 0 ? { gridColumnStart: offset + 1 } : undefined}
+          aria-label={`${displayDay(day)}，${distance}`}
+          data-active={index === activeIndex}
+          tabIndex={(focused ?? 0) === index ? 0 : -1}
+          onPointerEnter={() => setHovered(index)}
+          onFocus={() => setFocused(index)}
+          onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
+          onKeyDown={(event) => moveFocus(event, index)} />
+      ))}
+      {active && (
+        <div className="insight-calendar-tooltip" aria-hidden
+          style={{
+            gridRow: `${Math.floor(activeGridIndex / 7) + 2} / span 1`,
+            left: `clamp(0px, calc(${activeColumn}% - var(--tooltip-width) / 2), calc(100% - var(--tooltip-width)))`,
+          }}>
+          <time dateTime={active.day}>{displayDay(active.day)}</time>
+          <strong>{active.distance}</strong>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function ActivityCalendar({ range, days, onMap }: Drilldown & { range: DateRange; days: InsightDay[] }) {
   const records = new Map(days.map((record) => [record.day, record]))
   const labelWithYear = range.from.slice(0, 4) !== range.through.slice(0, 4)
@@ -93,7 +179,7 @@ export function ActivityCalendar({ range, days, onMap }: Drilldown & { range: Da
       <div className="insight-calendar-header">
         <div className="panel-heading">
           <span className="section-icon"><CalendarDays /></span>
-          <div><h2>活動日曆</h2><p>以每日移動距離顯示公里數</p></div>
+          <div><h2>活動日曆</h2><p>以每日移動距離著色 · 移到格子或點觸查看</p></div>
         </div>
         <ul className="insight-calendar-legend" aria-label="活動日曆圖例">
           {heatLevels.map((label, index) => <li key={label}><i data-level={index} aria-hidden />{label}</li>)}
@@ -115,14 +201,11 @@ export function ActivityCalendar({ range, days, onMap }: Drilldown & { range: Da
               <div className="insight-month-title">
                 <h3>{label}</h3><small>{activeDays.length} 天</small>
               </div>
-              <div className="insight-heatmap" aria-hidden>
-                {["日", "一", "二", "三", "四", "五", "六"].map((weekday) => <span key={weekday}>{weekday}</span>)}
-                {monthDays.map(({ day, record }, index) => (
-                  <i key={day} data-level={heatLevel(record?.distance_m)}
-                    style={index === 0 ? { gridColumnStart: offset + 1 } : undefined}
-                    title={`${displayDay(day)} · ${record ? calendarDistance(record.distance_m) : "無紀錄"}`} />
-                ))}
-              </div>
+              <CalendarHeatmap offset={offset} label={label} cells={monthDays.map(({ day, record }) => ({
+                day,
+                level: heatLevel(record?.distance_m),
+                distance: record ? calendarDistance(record.distance_m) : "無紀錄",
+              }))} />
               {activeDays.length > 0 && (
                 <details className="insight-month-days">
                   <summary aria-label={`${label}每日紀錄`}>每日紀錄</summary>
