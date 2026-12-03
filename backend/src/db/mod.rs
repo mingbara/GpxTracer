@@ -1,5 +1,6 @@
 pub(crate) mod archive;
 pub(crate) mod history;
+pub(crate) mod places;
 pub(crate) mod tracks;
 
 use sqlx::{

@@ -11,11 +11,13 @@ use crate::{
         geometry::{Point, SegmentKind},
         journey::{DayJourney, JourneyEntry, JourneyKind},
     },
+    services::places::closest,
 };
 
 const STAY_RADIUS_M: f64 = 100.0;
 const MIN_STAY: Duration = Duration::minutes(5);
 const MAX_SAMPLE_GAP: Duration = Duration::minutes(30);
+const MOVE_PREVIEW_POINTS: usize = 60;
 
 pub(crate) async fn day(pool: &PgPool, range: TimeRange) -> Result<DayJourney, sqlx::Error> {
     let mut entries = Vec::new();
@@ -44,6 +46,16 @@ pub(crate) async fn day(pool: &PgPool, range: TimeRange) -> Result<DayJourney, s
     }
 
     entries.sort_by_key(|entry| (entry.started_at, entry.ended_at, entry.track_id));
+    if entries.iter().any(|entry| entry.kind != JourneyKind::Move) {
+        let places = db::places::list(pool).await?;
+        for entry in entries
+            .iter_mut()
+            .filter(|entry| entry.kind != JourneyKind::Move)
+        {
+            entry.place = closest(&places, entry.position).cloned();
+        }
+    }
+
     let mut journey = DayJourney {
         entries,
         ..DayJourney::default()
@@ -155,5 +167,39 @@ fn add_entry(
         ended_at,
         point_count: points.len(),
         distance_m,
+        position: if kind == JourneyKind::Move {
+            [points[0].lat, points[0].lon]
+        } else {
+            position(points)
+        },
+        path: if kind == JourneyKind::Move {
+            preview_path(points)
+        } else {
+            Vec::new()
+        },
+        place: None,
     });
+}
+
+fn position(points: &[Point]) -> [f64; 2] {
+    let origin = points[0].lon;
+    let (latitudes, longitude_offsets) = points.iter().fold((0.0, 0.0), |(lat, lon), point| {
+        (
+            lat + point.lat,
+            lon + (point.lon - origin + 180.0).rem_euclid(360.0) - 180.0,
+        )
+    });
+    let size = points.len() as f64;
+    let longitude = (origin + longitude_offsets / size + 180.0).rem_euclid(360.0) - 180.0;
+    [latitudes / size, longitude]
+}
+
+fn preview_path(points: &[Point]) -> Vec<[f64; 2]> {
+    let size = points.len().min(MOVE_PREVIEW_POINTS);
+    (0..size)
+        .map(|index| {
+            let point = &points[index * (points.len() - 1) / (size - 1)];
+            [point.lat, point.lon]
+        })
+        .collect()
 }

@@ -6,7 +6,7 @@ use axum::{
 use sqlx::PgPool;
 use tower_http::trace::TraceLayer;
 
-use crate::handlers::{archive, health, history, tracks};
+use crate::handlers::{archive, health, history, places, tracks};
 
 pub fn build_router(pool: PgPool) -> Router {
     Router::new()
@@ -25,6 +25,7 @@ pub fn build_router(pool: PgPool) -> Router {
         .route("/api/archive/tracks", get(archive::tracks))
         .route("/api/tracks/{id}/gpx", post(tracks::export))
         .route("/api/history", get(history::list))
+        .route("/api/places", post(places::save_name))
         .layer(DefaultBodyLimit::max(tracks::MAX_FILE_BYTES + 64 * 1024))
         .layer(TraceLayer::new_for_http())
         .with_state(pool)

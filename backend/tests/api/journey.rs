@@ -3,6 +3,7 @@ use axum::{
     body::Body,
     http::{Request, StatusCode},
 };
+use serde_json::json;
 
 use super::{get_json, import, read_json, send};
 
@@ -36,6 +37,9 @@ pub(super) async fn shows_stays_moves_and_observations_without_bridging_gaps(app
     assert_eq!(entries[0]["started_at"], "2026-11-12T18:15:00Z");
     assert_eq!(entries[0]["ended_at"], "2026-11-12T18:21:00Z");
     assert_eq!(entries[0]["point_count"], 3);
+    assert!(entries[0]["path"].is_null());
+    assert!((entries[0]["position"][1].as_f64().unwrap() - 0.0001).abs() < 1e-9);
+    assert_eq!(entries[1]["path"], json!([[0.0, 0.0002], [0.0, 0.02]]));
     assert_eq!(entries[1]["started_at"], entries[0]["ended_at"]);
     assert_eq!(entries[1]["ended_at"], entries[3]["started_at"]);
     assert_eq!(entries[4]["started_at"], "2026-11-12T19:35:00Z");
