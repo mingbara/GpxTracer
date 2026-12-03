@@ -12,6 +12,22 @@ export interface TimelineDay {
   point_count: number
 }
 
+export interface JourneyEntry {
+  kind: "stay" | "move" | "observation"
+  track_id: string
+  started_at: string
+  ended_at: string
+  point_count: number
+  distance_m: number
+}
+
+export interface DayJourney {
+  entries: JourneyEntry[]
+  stay_count: number
+  distance_m: number
+  moving_seconds: number
+}
+
 export type ArchiveFilter = DateRange | typeof UNDATED
 
 export function localDay(timestamp: string) {

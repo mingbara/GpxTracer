@@ -19,6 +19,8 @@ interface ArchiveTimelineProps {
 export function ArchiveTimeline({ days, selectedDay, error, onSelectDay, children }: ArchiveTimelineProps) {
   const [limit, setLimit] = useState(DATES_PER_PAGE)
   const detailsId = useId()
+  const selectedIndex = selectedDay ? days?.findIndex(({ day }) => day === selectedDay) ?? -1 : -1
+  const visibleLimit = Math.max(limit, selectedIndex + 1)
 
   return (
     <Card className="sidebar-card timeline-card">
@@ -36,7 +38,7 @@ export function ArchiveTimeline({ days, selectedDay, error, onSelectDay, childre
       {days?.length === 0 && <p className="timeline-message">這段日期範圍沒有 GPS 紀錄。</p>}
       {!!days?.length && (
         <ol className="timeline-days" aria-label="有 GPS 紀錄的日期">
-          {days.slice(0, limit).map(({ day, track_count, point_count }) => {
+          {days.slice(0, visibleLimit).map(({ day, track_count, point_count }) => {
             const open = selectedDay === day
             return (
               <li key={day} className="timeline-day">
@@ -63,8 +65,8 @@ export function ArchiveTimeline({ days, selectedDay, error, onSelectDay, childre
           })}
         </ol>
       )}
-      {days && days.length > limit && (
-        <Button variant="outline" className="archive-more" onClick={() => setLimit((value) => value + DATES_PER_PAGE)}>
+      {days && days.length > visibleLimit && (
+        <Button variant="outline" className="archive-more" onClick={() => setLimit(visibleLimit + DATES_PER_PAGE)}>
           顯示更多日期
         </Button>
       )}

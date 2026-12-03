@@ -5,6 +5,7 @@ import {
 } from "lucide-react"
 import { ArchiveDate } from "@/components/archive-date"
 import { ArchiveTimeline } from "@/components/archive-timeline"
+import { DayJourney } from "@/components/day-journey"
 import type { InsightSelection } from "@/components/insights"
 import { TrackList } from "@/components/track-list"
 import { TrackMap } from "@/components/track-map"
@@ -53,6 +54,8 @@ export default function App() {
   const dated = !!archive.selection && archive.selection !== UNDATED
   const focusedDay = focus?.scope === archive.scope ? focus?.day : undefined
   const dayRange = useMemo(() => focusedDay ? { from: focusedDay, through: focusedDay } : undefined, [focusedDay])
+  const timelineDays = archive.timeline?.data
+  const focusedIndex = focusedDay ? timelineDays?.findIndex(({ day }) => day === focusedDay) ?? -1 : -1
   const sameDayAsOverview = !!dayRange && filterKey(dayRange) === archive.scope
   const dayMap = useArchiveMap(sameDayAsOverview ? undefined : dayRange, archiveRevision)
   const focusMap = sameDayAsOverview ? archive.overview : dayMap
@@ -288,11 +291,12 @@ export default function App() {
               {dated ? (
                 <ArchiveTimeline
                   key={archive.scope}
-                  days={archive.timeline?.data}
+                  days={timelineDays}
                   error={archive.timeline?.error}
                   selectedDay={focusedDay}
                   onSelectDay={toggleDay}
                 >
+                  <a href="#day-journey" className="journey-jump">查看當日行程</a>
                   {!files.page && !files.error && <p className="timeline-message" role="status">正在讀取當天的軌跡…</p>}
                   {fileList}
                 </ArchiveTimeline>
@@ -315,6 +319,13 @@ export default function App() {
                     </div>
                   )}
                 </Card>
+              )}
+
+              {focusedDay && (
+                <DayJourney day={focusedDay} revision={archiveRevision}
+                  previousDay={focusedIndex >= 0 ? timelineDays?.[focusedIndex + 1]?.day : undefined}
+                  nextDay={focusedIndex > 0 ? timelineDays?.[focusedIndex - 1]?.day : undefined}
+                  onDayChange={toggleDay} />
               )}
 
               {selected && (
