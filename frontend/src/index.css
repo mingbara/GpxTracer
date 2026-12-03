@@ -806,6 +806,7 @@
 .insight-calendar-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .insight-calendar-legend, .insight-calendar-legend li { display: flex; align-items: center; gap: 6px; }
 .insight-calendar-legend { flex-wrap: wrap; gap: 5px 12px; color: var(--color-muted-foreground); font-size: 0.76rem; }
+.insight-calendar-legend li { white-space: nowrap; }
 .insight-calendar-legend i { width: 12px; height: 12px; }
 .insight-months { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 14px; align-items: start; }
 .insight-month { padding: 9px; background: #f7f7ef; border: 1px solid var(--color-border); border-radius: 9px; }
@@ -826,9 +827,13 @@
 .insight-heat-cell { width: 100%; aspect-ratio: 1; transition-property: none; }
 .insight-calendar-legend i, .insight-heat-cell { display: block; border-radius: 3px; border: 1px solid #d8dac9; background: #eceee2; }
 :is(.insight-calendar-legend i, .insight-heat-cell)[data-level="1"] { background: var(--color-sunlit-clay-900); border-color: var(--color-copperwood); }
-:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="2"] { background: #bbc69c; border-color: var(--color-olive-leaf); }
-:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="3"] { background: var(--color-olive-leaf); border-color: var(--color-olive-leaf); }
-:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="4"] { background: var(--color-black-forest); border-color: var(--color-black-forest); }
+:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="2"] { background: var(--color-olive-leaf-800); border-color: var(--color-olive-leaf-600); }
+:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="3"] { background: var(--color-olive-leaf-700); border-color: var(--color-olive-leaf-600); }
+:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="4"] { background: var(--color-olive-leaf-600); border-color: var(--color-olive-leaf-500); }
+:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="5"] { background: var(--color-olive-leaf-500); border-color: var(--color-olive-leaf-500); }
+:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="6"] { background: var(--color-olive-leaf-400); border-color: var(--color-olive-leaf-400); }
+:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="7"] { background: var(--color-olive-leaf-300); border-color: var(--color-olive-leaf-300); }
+:is(.insight-calendar-legend i, .insight-heat-cell)[data-level="8"] { background: var(--color-black-forest-300); border-color: var(--color-black-forest-300); }
 .insight-heat-cell[data-active="true"] {
   z-index: 1;
   outline: 2px solid var(--color-black-forest);

@@ -73,13 +73,21 @@ export function DistanceChart({ periods, onMap }: Drilldown & { periods: Insight
   )
 }
 
-const heatLevels = ["無紀錄", "0 km（有紀錄）", "未滿 5 km", "5 至未滿 20 km", "20 km 以上"]
+const distanceBands = [
+  { under: 1_000, label: "未滿 1 km" },
+  { under: 3_000, label: "1–<3 km" },
+  { under: 5_000, label: "3–<5 km" },
+  { under: 10_000, label: "5–<10 km" },
+  { under: 20_000, label: "10–<20 km" },
+  { under: 50_000, label: "20–<50 km" },
+  { under: Infinity, label: "50 km 以上" },
+]
+const heatLevels = ["無紀錄", "0 km（有紀錄）", ...distanceBands.map(({ label }) => label)]
 
 function heatLevel(distance?: number) {
   if (distance === undefined) return 0
   if (distance === 0) return 1
-  if (distance < 5_000) return 2
-  return distance < 20_000 ? 3 : 4
+  return distanceBands.findIndex(({ under }) => distance < under) + 2
 }
 
 function calendarDistance(distance: number) {
