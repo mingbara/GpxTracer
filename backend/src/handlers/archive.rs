@@ -14,6 +14,7 @@ use crate::{
     models::{
         archive::{ArchiveMap, Calendar, InsightDay, TimeRange, TimelineDay, TrackPage},
         journey::DayJourney,
+        replay::ReplayDay,
     },
     services,
 };
@@ -110,6 +111,17 @@ pub(crate) async fn journey(
         .filter(|range| range.end - range.start <= Duration::hours(48))
         .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供單日行程的日期範圍。"))?;
     Ok(Json(services::journey::day(&pool, range).await?))
+}
+
+pub(crate) async fn replay(
+    State(pool): State<PgPool>,
+    Query(query): Query<RangeQuery>,
+) -> Result<Json<ReplayDay>, ApiError> {
+    let range = query
+        .time_range()?
+        .filter(|range| range.end - range.start <= Duration::hours(48))
+        .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供單日回放的日期範圍。"))?;
+    Ok(Json(services::replay::day(&pool, range).await?))
 }
 
 #[derive(Deserialize)]

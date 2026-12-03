@@ -5,6 +5,7 @@ mod history;
 mod insights;
 mod journey;
 mod places;
+mod replay;
 mod tracks;
 
 use axum::{
@@ -40,6 +41,8 @@ async fn postgres_api() {
     journey::shows_stays_moves_and_observations_without_bridging_gaps(&app).await;
     database.clear_data().await;
     places::resolves_named_places_across_days_and_source_files(&app).await;
+    database.clear_data().await;
+    replay::clips_replay_to_the_day_and_preserves_gaps(&app).await;
 }
 
 async fn send(app: &Router, request: Request<Body>) -> Response {

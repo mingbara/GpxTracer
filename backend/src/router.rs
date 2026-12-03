@@ -20,6 +20,7 @@ pub fn build_router(pool: PgPool) -> Router {
         .route("/api/archive/days", get(archive::days))
         .route("/api/archive/timeline", get(archive::timeline))
         .route("/api/archive/journey", get(archive::journey))
+        .route("/api/archive/replay", get(archive::replay))
         .route("/api/archive/insights", get(archive::insights))
         .route("/api/archive/map", get(archive::map))
         .route("/api/archive/tracks", get(archive::tracks))
