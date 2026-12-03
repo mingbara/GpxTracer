@@ -33,7 +33,7 @@ pub(crate) fn summarize(segments: Vec<Segment>) -> ParsedGpx {
     parsed
 }
 
-fn distance(from: &Point, to: &Point) -> f64 {
+pub(crate) fn distance(from: &Point, to: &Point) -> f64 {
     let lat_delta = (to.lat - from.lat).to_radians();
     let lon_delta = (to.lon - from.lon).to_radians();
     let a = (lat_delta / 2.0).sin().powi(2)

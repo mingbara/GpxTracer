@@ -57,6 +57,7 @@ pnpm --dir frontend dev
 | `GET /api/tracks` | 列出已匯入檔案的摘要 |
 | `GET /api/archive/days?tz=Asia%2FTaipei` | 取得所選時區中有紀錄的日期，以及是否有無時間資料的檔案 |
 | `GET /api/archive/timeline` | 按所選時區 `tz` 取得範圍內每日的檔案數及 GPS 點數，使用與地圖相同的 `start` 和 `end` |
+| `GET /api/archive/journey` | 使用 `start` 和 `end` 取得單日按時間排列的停留、移動與單獨 GPS 紀錄 |
 | `GET /api/archive/insights` | 按所選時區 `tz` 取得每日的移動距離（公尺）及 GPS 點數，使用與地圖相同的 `start` 和 `end` |
 | `GET /api/archive/tracks` | 每頁 30 筆。以 RFC 3339 的 `start` 和 `end` 選擇範圍，包含起點。省略範圍可查無時間檔案，下一頁用回應的 `next_before` 作為 `before` |
 | `GET /api/archive/map` | 取得同一範圍內所有檔案的繪圖座標，提供 `sampled` 識別是否有抽樣 |
