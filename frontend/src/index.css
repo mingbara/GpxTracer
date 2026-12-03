@@ -533,6 +533,18 @@
 .track-map .leaflet-control-attribution { color: #48533b; background: #fffef9eb; }
 .track-map .leaflet-control-attribution a { color: #374a68; }
 .track-map .leaflet-control-scale-line { color: var(--color-black-forest); }
+.journey-movement-flow {
+  stroke-dasharray: 13 23;
+  filter: drop-shadow(0 0 2px #f5f1ff);
+  animation: journey-movement-flow 0.9s linear infinite;
+}
+
+.map-frame[data-motion-paused="true"] .journey-movement-flow { animation-play-state: paused; }
+
+@keyframes journey-movement-flow {
+  to { stroke-dashoffset: -36; }
+}
+
 .map-controls { position: absolute; top: 12px; right: 12px; z-index: 500; display: grid; gap: 8px; }
 .zoom-controls, .map-fit[data-slot="button"], .map-legend {
   border: 1px solid var(--color-border);
@@ -1044,4 +1056,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .journey-movement-flow { animation: none; }
+  .map-motion-toggle[data-slot="button"] { display: none; }
 }

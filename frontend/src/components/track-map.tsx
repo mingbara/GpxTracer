@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
-import { canvas, circleMarker, latLngBounds, layerGroup, type LatLngTuple } from "leaflet"
+import { canvas, circleMarker, latLngBounds, layerGroup, svg, type LatLngTuple } from "leaflet"
 import { CircleMarker, MapContainer, Polyline, ScaleControl, TileLayer, Tooltip, useMap } from "react-leaflet"
-import { LocateFixed, Minus, Plus } from "lucide-react"
+import { LocateFixed, Minus, Pause, Play, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { journeyPlaceName, type JourneyEntry } from "@/lib/archive"
 import type { MapTrack } from "@/lib/tracks"
@@ -62,10 +62,13 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, jour
     return getGeometry([{ id: track_id, segments: [{ kind: "track", points: path ?? [location] }] }], geometry.origin)
   }, [journeyEntry, geometry.origin])
   const journeyPoint = journey?.files[0]?.dots[0]
+  const [pausedEntry, setPausedEntry] = useState<JourneyEntry>()
+  const motionPaused = pausedEntry !== undefined && pausedEntry === journeyEntry
+  const movement = journey?.lines.length ? journey.lines : undefined
   const [tileStatus, setTileStatus] = useState<"loading" | "failed" | "loaded">("loading")
 
   return (
-    <div className="map-frame">
+    <div className="map-frame" data-motion-paused={motionPaused}>
       <MapContainer
         className="track-map"
         center={defaultCenter}
@@ -88,11 +91,8 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, jour
           }}
         />
         <RouteLayers geometry={geometry} focus={focus} selected={selected} journey={journey} />
-        {journey?.lines.length ? (
-          <>
-            <Polyline positions={journey.lines} pathOptions={{ color: mapColors.outline, weight: 9, interactive: false }} />
-            <Polyline positions={journey.lines} pathOptions={{ color: mapColors.selected, weight: 6, interactive: false }} />
-          </>
+        {movement ? (
+          <MovementLayers lines={movement} />
         ) : journeyPoint && journeyEntry && (
           <CircleMarker center={journeyPoint} radius={9}
             pathOptions={{ color: mapColors.outline, weight: 3, fillColor: mapColors.selected, fillOpacity: 1 }}>
@@ -100,7 +100,9 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, jour
           </CircleMarker>
         )}
         <ScaleControl position="bottomleft" imperial={false} />
-        <MapControls geometry={geometry} clearFocus={focusedDay ? onClearFocus : undefined} />
+        <MapControls geometry={geometry} clearFocus={focusedDay ? onClearFocus : undefined}
+          motionPaused={motionPaused} onToggleMotion={movement
+            ? () => setPausedEntry(motionPaused ? undefined : journeyEntry) : undefined} />
       </MapContainer>
       {tileStatus === "failed" && <span className="map-tile-status" role="status">底圖暫時無法載入</span>}
       <div className="map-legend" aria-label="地圖圖例">
@@ -109,6 +111,23 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, jour
         {selected && <span><i className="legend-selected" /> 選取的軌跡</span>}
       </div>
     </div>
+  )
+}
+
+function MovementLayers({ lines }: { lines: LatLngTuple[][] }) {
+  // Only the selected movement needs SVG for the animated stroke.
+  const renderer = useMemo(() => svg({ padding: 0.25 }), [])
+  useEffect(() => () => { renderer?.remove() }, [renderer])
+
+  return (
+    <>
+      <Polyline renderer={renderer} positions={lines}
+        pathOptions={{ color: mapColors.outline, weight: 10, interactive: false }} />
+      <Polyline renderer={renderer} positions={lines}
+        pathOptions={{ color: "#5753ce", weight: 6, interactive: false }} />
+      <Polyline renderer={renderer} positions={lines} className="journey-movement-flow"
+        pathOptions={{ color: "#faf7ff", weight: 4, interactive: false }} />
+    </>
   )
 }
 
@@ -187,12 +206,18 @@ function WaypointLayers({ geometry, color, selectedId }: { geometry: Geometry; c
   return null
 }
 
-function MapControls({ geometry, clearFocus }: { geometry: Geometry; clearFocus?: () => void }) {
+function MapControls({ geometry, clearFocus, motionPaused, onToggleMotion }: {
+  geometry: Geometry
+  clearFocus?: () => void
+  motionPaused: boolean
+  onToggleMotion?: () => void
+}) {
   const map = useMap()
   const fit = () => {
     clearFocus?.()
     map.fitBounds(geometry.bounds, fitOptions)
   }
+  const motionLabel = motionPaused ? "播放路線動畫" : "暫停路線動畫"
 
   return (
     <div className="map-controls">
@@ -211,6 +236,12 @@ function MapControls({ geometry, clearFocus }: { geometry: Geometry; clearFocus?
       >
         <LocateFixed />
       </Button>
+      {onToggleMotion && (
+        <Button variant="ghost" size="icon" title={motionLabel} aria-label={motionLabel}
+          className="map-fit map-motion-toggle" onClick={onToggleMotion}>
+          {motionPaused ? <Play /> : <Pause />}
+        </Button>
+      )}
     </div>
   )
 }
