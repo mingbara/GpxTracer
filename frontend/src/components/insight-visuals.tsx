@@ -75,12 +75,12 @@ export function DistanceChart({ periods, onMap }: Drilldown & { periods: Insight
 
 const distanceBands = [
   { under: 1_000, label: "未滿 1 km" },
-  { under: 3_000, label: "1–<3 km" },
-  { under: 5_000, label: "3–<5 km" },
-  { under: 10_000, label: "5–<10 km" },
-  { under: 20_000, label: "10–<20 km" },
+  { under: 20_000, label: "1–<20 km" },
   { under: 50_000, label: "20–<50 km" },
-  { under: Infinity, label: "50 km 以上" },
+  { under: 100_000, label: "50–<100 km" },
+  { under: 200_000, label: "100–<200 km" },
+  { under: 500_000, label: "200–<500 km" },
+  { under: Infinity, label: "500 km 以上" },
 ]
 const heatLevels = ["無紀錄", "0 km（有紀錄）", ...distanceBands.map(({ label }) => label)]
 
