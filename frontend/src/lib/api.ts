@@ -1,4 +1,4 @@
-import { rangeParams, timeZone, type ArchiveFilter, type DateRange, type DayJourney, type TimelineDay } from "./archive"
+import { rangeParams, timeZone, type ArchiveFilter, type DateRange, type DayJourney, type NamedPlace, type TimelineDay } from "./archive"
 import type { InsightDay } from "./insights"
 import type { ArchiveMap, HistoryPage, TrackSummary } from "./tracks"
 
@@ -54,6 +54,14 @@ export async function getTimeline(range: DateRange, signal: AbortSignal): Promis
 export async function getDayJourney(day: string, signal: AbortSignal): Promise<DayJourney> {
   const query = rangeParams({ from: day, through: day })
   return (await request(`/archive/journey?${query}`, { signal })).json()
+}
+
+export async function savePlaceName(position: [number, number], name: string): Promise<NamedPlace> {
+  return (await request("/places", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ position, name }),
+  })).json()
 }
 
 export async function getInsights(range: DateRange, signal: AbortSignal): Promise<InsightDay[]> {

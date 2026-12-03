@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { canvas, circleMarker, latLngBounds, layerGroup, type LatLngTuple } from "leaflet"
-import { MapContainer, Polyline, ScaleControl, TileLayer, useMap } from "react-leaflet"
+import { CircleMarker, MapContainer, Polyline, ScaleControl, TileLayer, Tooltip, useMap } from "react-leaflet"
 import { LocateFixed, Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { journeyPlaceName, type JourneyEntry } from "@/lib/archive"
 import type { MapTrack } from "@/lib/tracks"
 
 const mapColors = { route: "#606c38", focused: "#bc6c25", selected: "#704016", outline: "#fffef9" }
@@ -44,15 +45,23 @@ interface TrackMapProps {
   focusedTracks?: MapTrack[]
   focusedDay?: string
   onClearFocus: () => void
+  journeyEntry?: JourneyEntry
   selectedId?: string
 }
 
-export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, selectedId }: TrackMapProps) {
+export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, journeyEntry, selectedId }: TrackMapProps) {
   const geometry = useMemo(() => getGeometry(tracks), [tracks])
   const focus = useMemo(() => focusedTracks
     ? focusedTracks === tracks ? geometry : getGeometry(focusedTracks, geometry.origin)
     : undefined, [focusedTracks, tracks, geometry])
   const selected = (focus ?? geometry).files.find((file) => file.id === selectedId)
+  const journey = useMemo(() => {
+    if (!journeyEntry) return
+    const { path, place, position, track_id } = journeyEntry
+    const location: [number, number] = place ? [place.latitude, place.longitude] : position
+    return getGeometry([{ id: track_id, segments: [{ kind: "track", points: path ?? [location] }] }], geometry.origin)
+  }, [journeyEntry, geometry.origin])
+  const journeyPoint = journey?.files[0]?.dots[0]
   const [tileStatus, setTileStatus] = useState<"loading" | "failed" | "loaded">("loading")
 
   return (
@@ -78,7 +87,18 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, sele
             tileerror: () => setTileStatus((status) => status === "loaded" ? status : "failed"),
           }}
         />
-        <RouteLayers geometry={geometry} focus={focus} selected={selected} />
+        <RouteLayers geometry={geometry} focus={focus} selected={selected} journey={journey} />
+        {journey?.lines.length ? (
+          <>
+            <Polyline positions={journey.lines} pathOptions={{ color: mapColors.outline, weight: 9, interactive: false }} />
+            <Polyline positions={journey.lines} pathOptions={{ color: mapColors.selected, weight: 6, interactive: false }} />
+          </>
+        ) : journeyPoint && journeyEntry && (
+          <CircleMarker center={journeyPoint} radius={9}
+            pathOptions={{ color: mapColors.outline, weight: 3, fillColor: mapColors.selected, fillOpacity: 1 }}>
+            <Tooltip direction="top" offset={[0, -9]} permanent>{journeyPlaceName(journeyEntry)}</Tooltip>
+          </CircleMarker>
+        )}
         <ScaleControl position="bottomleft" imperial={false} />
         <MapControls geometry={geometry} clearFocus={focusedDay ? onClearFocus : undefined} />
       </MapContainer>
@@ -94,25 +114,27 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, sele
 
 const fitOptions = { padding: [45, 45] as [number, number], maxZoom: 16, animate: false }
 
-function RouteLayers({ geometry, focus, selected }: {
+function RouteLayers({ geometry, focus, selected, journey }: {
   geometry: Geometry
   focus?: Geometry
   selected?: Geometry["files"][number]
+  journey?: Geometry
 }) {
   const map = useMap()
-  const bounds = focus?.bounds.isValid() ? focus.bounds : geometry.bounds
+  const bounds = journey?.bounds ?? (focus?.bounds.isValid() ? focus.bounds : geometry.bounds)
+  const maxZoom = journey ? 18 : fitOptions.maxZoom
 
   useEffect(() => {
     const fit = () => {
       map.invalidateSize({ pan: false })
-      if (bounds.isValid()) map.fitBounds(bounds, fitOptions)
+      if (bounds.isValid()) map.fitBounds(bounds, { ...fitOptions, maxZoom })
     }
     const observer = new ResizeObserver(fit)
     observer.observe(map.getContainer())
     map.attributionControl.setPrefix(false)
     fit()
     return () => observer.disconnect()
-  }, [map, bounds])
+  }, [map, bounds, maxZoom])
 
   const weight = geometry.files.length > 20 ? 2.5 : 4.5
   return (

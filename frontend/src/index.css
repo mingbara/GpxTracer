@@ -396,13 +396,18 @@
 .journey-summary > div { padding: 7px 5px; border-radius: 7px; background: #f0f2e8; }
 .journey-summary dt { color: var(--color-muted-foreground); font-size: 0.72rem; }
 .journey-summary dd { margin-top: 3px; font-size: 0.82rem; font-weight: 730; font-variant-numeric: tabular-nums; }
-.journey-entry {
+.journey-entry { position: relative; }
+.journey-entry-trigger {
   position: relative;
   display: grid;
   grid-template-columns: 36px 18px minmax(0, 1fr);
   gap: 6px;
+  width: 100%;
+  min-height: 44px;
   padding-block: 8px;
   line-height: 1.4;
+  border-radius: 6px;
+  text-align: left;
 }
 
 .journey-entry:not(:last-child)::before {
@@ -414,7 +419,9 @@
   background: var(--color-olive-leaf-800);
 }
 
-.journey-entry > time { color: var(--color-muted-foreground); font-size: 0.77rem; font-variant-numeric: tabular-nums; }
+.journey-entry-trigger:hover, .journey-entry-trigger[aria-pressed="true"] { background: #edf0e4; }
+.journey-entry-trigger[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--color-olive-leaf-700); }
+.journey-entry-trigger > time { color: var(--color-muted-foreground); font-size: 0.77rem; font-variant-numeric: tabular-nums; }
 .journey-marker {
   position: relative;
   display: grid;
@@ -429,7 +436,7 @@
 .journey-marker svg { width: 12px; height: 12px; }
 .journey-entry[data-kind="move"] .journey-marker { color: var(--color-copperwood-300); background: var(--color-sunlit-clay-900); }
 .journey-entry-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
-.journey-entry-heading strong { flex: 1 0 auto; font-size: 0.84rem; font-weight: 720; }
+.journey-entry-heading strong { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 0.84rem; font-weight: 720; }
 .journey-entry-heading > span, .journey-entry-body > small { color: var(--color-muted-foreground); font-size: 0.74rem; }
 .journey-entry-body > small { display: block; margin-top: 2px; }
 .journey-entries + button { margin-top: 6px; }
@@ -465,6 +472,27 @@
 
 .track-view { min-width: 0; }
 .map-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; }
+.map-journey-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0 6px 6px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: #edf0e4;
+}
+.map-journey-selection strong {
+  display: flex;
+  flex: 1 1 110px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+.map-journey-selection strong svg { flex: none; width: 16px; height: 16px; color: var(--color-olive-leaf-400); }
+.map-journey-selection [data-size="icon"] { width: 44px; height: 44px; }
 .map-count {
   display: inline-flex;
   flex: none;
@@ -629,7 +657,7 @@
 .history-empty { display: grid; gap: 10px; justify-items: center; padding: 42px 15px; color: var(--color-muted-foreground); border-top: 1px solid var(--color-border); text-align: center; }
 
 .delete-dialog-overlay { position: fixed; z-index: 1000; inset: 0; background: #18200e80; }
-.delete-dialog {
+.delete-dialog, .place-dialog {
   position: fixed;
   z-index: 1001;
   top: 50%;
@@ -645,12 +673,21 @@
   box-shadow: 0 12px 45px #18200e3d;
 }
 
-.delete-dialog h2 { font-size: 1.125rem; font-weight: 750; }
-.delete-dialog p { margin-top: 9px; font-size: 0.875rem; }
+:is(.delete-dialog, .place-dialog) h2 { font-size: 1.125rem; font-weight: 750; }
+:is(.delete-dialog, .place-dialog) p { margin-top: 9px; font-size: 0.875rem; }
 .delete-dialog strong, .delete-dialog span { display: block; overflow-wrap: anywhere; }
 .delete-dialog span { margin-block: 4px 10px; color: var(--color-muted-foreground); }
 .delete-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .delete-dialog-actions button { min-height: 44px; }
+.place-dialog label { display: block; margin: 14px 0 5px; font-weight: 670; font-size: 0.85rem; }
+.place-dialog input {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 9px;
+  border: 1px solid #8c9078;
+  border-radius: 8px;
+  font-size: 1rem;
+}
 
 
 .insight-heading { align-items: center; }

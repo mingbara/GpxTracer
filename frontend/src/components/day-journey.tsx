@@ -3,7 +3,7 @@ import { CalendarClock, ChevronLeft, ChevronRight, CircleDot, MapPin, Route } fr
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { getDayJourney } from "@/lib/api"
-import type { DayJourney as Journey, JourneyEntry } from "@/lib/archive"
+import { journeyPlaceName, type DayJourney as Journey, type JourneyEntry } from "@/lib/archive"
 import { formatKilometers } from "@/lib/insights"
 import { formatDuration, formatElapsedSeconds, formatNumber } from "@/lib/tracks"
 
@@ -13,12 +13,17 @@ const ENTRIES_PER_PAGE = 25
 interface DayJourneyProps {
   day: string
   revision: number
+  placesRevision: number
+  selectedIndex?: number
   previousDay?: string
   nextDay?: string
   onDayChange: (day: string) => void
+  onSelectEntry: (entry: JourneyEntry, index: number) => void
 }
 
-export function DayJourney({ day, revision, previousDay, nextDay, onDayChange }: DayJourneyProps) {
+export function DayJourney({
+  day, revision, placesRevision, selectedIndex, previousDay, nextDay, onDayChange, onSelectEntry,
+}: DayJourneyProps) {
   const [result, setResult] = useState<{ key: string; journey?: Journey; error?: string }>()
   const [retry, setRetry] = useState(0)
   const key = `${day}:${revision}:${retry}`
@@ -32,7 +37,7 @@ export function DayJourney({ day, revision, previousDay, nextDay, onDayChange }:
       if (!controller.signal.aborted) setResult({ key, error: error.message })
     })
     return () => controller.abort()
-  }, [day, key])
+  }, [day, key, placesRevision])
 
   return (
     <section id="day-journey" aria-labelledby="journey-heading" tabIndex={-1}>
@@ -66,7 +71,7 @@ export function DayJourney({ day, revision, previousDay, nextDay, onDayChange }:
             <Button type="button" variant="outline" className="outline-action" onClick={() => setRetry((value) => value + 1)}>重試</Button>
           </>
         ) : current.journey?.entries.length ? (
-          <JourneyDetails key={key} journey={current.journey} />
+          <JourneyDetails key={key} journey={current.journey} selectedIndex={selectedIndex} onSelectEntry={onSelectEntry} />
         ) : (
           <p className="journey-note">這一天沒有含時間的 GPS 紀錄。</p>
         )}
@@ -75,7 +80,11 @@ export function DayJourney({ day, revision, previousDay, nextDay, onDayChange }:
   )
 }
 
-function JourneyDetails({ journey }: { journey: Journey }) {
+function JourneyDetails({ journey, selectedIndex, onSelectEntry }: {
+  journey: Journey
+  selectedIndex?: number
+  onSelectEntry: (entry: JourneyEntry, index: number) => void
+}) {
   const [limit, setLimit] = useState(ENTRIES_PER_PAGE)
   return (
     <>
@@ -85,7 +94,9 @@ function JourneyDetails({ journey }: { journey: Journey }) {
         <div><dt>移動時間</dt><dd>{formatElapsedSeconds(journey.moving_seconds)}</dd></div>
       </dl>
       <ol className="journey-entries" aria-label="依時間排列的行程">
-        {journey.entries.slice(0, limit).map((entry, index) => <JourneyRow key={index} entry={entry} />)}
+        {journey.entries.slice(0, limit).map((entry, index) => (
+          <JourneyRow key={index} entry={entry} selected={index === selectedIndex} onSelect={() => onSelectEntry(entry, index)} />
+        ))}
       </ol>
       {journey.entries.length > limit && (
         <Button type="button" variant="outline" className="outline-action"
@@ -97,24 +108,27 @@ function JourneyDetails({ journey }: { journey: Journey }) {
   )
 }
 
-function JourneyRow({ entry }: { entry: JourneyEntry }) {
+function JourneyRow({ entry, selected, onSelect }: { entry: JourneyEntry; selected: boolean; onSelect: () => void }) {
   const { kind, started_at, ended_at, point_count, distance_m } = entry
   const moving = kind === "move"
   const Icon = moving ? Route : kind === "stay" ? MapPin : CircleDot
-  const title = moving ? `移動 · ${formatKilometers(distance_m)} km` : <span lang="en">Unknown Location</span>
+  const title = moving ? `移動 · ${formatKilometers(distance_m)} km`
+    : <span lang={entry.place ? undefined : "en"}>{journeyPlaceName(entry)}</span>
   const label = kind === "stay" ? "停留" : kind === "observation" ? "點位紀錄" : ""
 
   return (
     <li className="journey-entry" data-kind={kind}>
-      <time dateTime={started_at}>{clock.format(new Date(started_at))}</time>
-      <span className="journey-marker" aria-hidden><Icon /></span>
-      <div className="journey-entry-body">
-        <div className="journey-entry-heading">
-          <strong>{title}</strong>
-          {started_at !== ended_at && <span>{formatDuration(started_at, ended_at)}</span>}
-        </div>
-        <small>{label && `${label} · `}{formatNumber(point_count)} 個 GPS 點</small>
-      </div>
+      <button type="button" className="journey-entry-trigger" aria-pressed={selected} onClick={onSelect}>
+        <time dateTime={started_at}>{clock.format(new Date(started_at))}</time>
+        <span className="journey-marker" aria-hidden><Icon /></span>
+        <span className="journey-entry-body">
+          <span className="journey-entry-heading">
+            <strong>{title}</strong>
+            {started_at !== ended_at && <span>{formatDuration(started_at, ended_at)}</span>}
+          </span>
+          <small>{label && `${label} · `}{formatNumber(point_count)} 個 GPS 點</small>
+        </span>
+      </button>
     </li>
   )
 }

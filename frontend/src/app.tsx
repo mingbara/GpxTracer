@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { exportTrack, getTrackSummary, importTrack } from "@/lib/api"
-import { filterKey, localDay, UNDATED, type ArchiveFilter, type DateRange } from "@/lib/archive"
+import {
+  filterKey, journeyPlaceName, localDay, UNDATED, type ArchiveFilter, type DateRange, type JourneyEntry, type NamedPlace,
+} from "@/lib/archive"
 import { useArchive, useArchiveMap } from "@/lib/use-archive"
 import { useTrackPage } from "@/lib/use-track-page"
 import { demoFile, demoTrack } from "@/lib/demo"
@@ -23,6 +25,7 @@ type Notice = { type: "error" | "success"; message: string }
 
 const History = lazy(() => import("@/components/history"))
 const Insights = lazy(() => import("@/components/insights"))
+const PlaceNameDialog = lazy(() => import("@/components/place-name-dialog"))
 
 const demoMap: ArchiveMap = {
   tracks: [{
@@ -43,6 +46,8 @@ export default function App() {
   const [filter, setFilter] = useState<ArchiveFilter>()
   const [active, setActive] = useState<{ scope: string; track: TrackSummary }>()
   const [focus, setFocus] = useState<{ scope: string; day: string }>()
+  const [journeySelection, setJourneySelection] = useState<{ day: string; revision: number; index: number; entry: JourneyEntry }>()
+  const [placesRevision, setPlacesRevision] = useState(0)
   const [archiveRevision, setArchiveRevision] = useState(0)
   const [progress, setProgress] = useState<{ done: number; total: number }>()
   const [exporting, setExporting] = useState(false)
@@ -53,6 +58,8 @@ export default function App() {
   const showDemo = archive.calendar && !archive.selection && !archive.calendarError
   const dated = !!archive.selection && archive.selection !== UNDATED
   const focusedDay = focus?.scope === archive.scope ? focus?.day : undefined
+  const selectedJourney = journeySelection?.day === focusedDay && journeySelection?.revision === archiveRevision
+    ? journeySelection : undefined
   const dayRange = useMemo(() => focusedDay ? { from: focusedDay, through: focusedDay } : undefined, [focusedDay])
   const timelineDays = archive.timeline?.data
   const focusedIndex = focusedDay ? timelineDays?.findIndex(({ day }) => day === focusedDay) ?? -1 : -1
@@ -76,6 +83,7 @@ export default function App() {
     } : UNDATED
     const scope = filterKey(selection)
     setFilter(selection)
+    setJourneySelection(undefined)
     setActive({ scope, track: item })
     setFocus(selection !== UNDATED && selection.from === selection.through
       ? { scope, day: selection.from } : undefined)
@@ -83,21 +91,41 @@ export default function App() {
   }
 
   function selectTrack(track: TrackSummary) {
-    if (archive.selection) setActive({ scope: archive.scope, track })
+    if (archive.selection) {
+      setJourneySelection(undefined)
+      setActive({ scope: archive.scope, track })
+    }
   }
 
   function clearFocus() {
     setFocus(undefined)
     setActive(undefined)
+    setJourneySelection(undefined)
   }
 
   function toggleDay(day: string) {
     if (day === focusedDay) {
       clearFocus()
     } else {
+      setJourneySelection(undefined)
       setFocus({ scope: archive.scope, day })
       setActive(undefined)
     }
+  }
+
+  function selectJourneyEntry(entry: JourneyEntry, index: number) {
+    if (!focusedDay) return
+    setActive(undefined)
+    setJourneySelection({ day: focusedDay, revision: archiveRevision, index, entry: { ...entry } })
+    const map = document.getElementById("track-view")
+    map?.focus({ preventScroll: true })
+    map?.scrollIntoView({ block: "nearest" })
+  }
+
+  function placeSaved(place: NamedPlace) {
+    setJourneySelection((selection) => selection && selection === selectedJourney
+      ? { ...selection, entry: { ...selection.entry, place } } : selection)
+    setPlacesRevision((value) => value + 1)
   }
 
   async function upload(files: File[]) {
@@ -178,6 +206,7 @@ export default function App() {
     historyTrackRequest.current++
     setActive((previous) => previous?.track.id === id ? undefined : previous)
     setFocus(undefined)
+    setJourneySelection(undefined)
     setArchiveRevision((value) => value + 1)
     setNotice({ type: "success", message: `已刪除 ${fileName}` })
   }
@@ -267,6 +296,9 @@ export default function App() {
                 focusMap={focusMap?.data}
                 focusedDay={focusedDay}
                 onClearFocus={clearFocus}
+                journeyEntry={selectedJourney?.entry}
+                onClearJourney={() => setJourneySelection(undefined)}
+                onPlaceSaved={placeSaved}
                 selectedId={selected?.id}
                 selection={archive.selection}
               />
@@ -323,9 +355,10 @@ export default function App() {
 
               {focusedDay && (
                 <DayJourney day={focusedDay} revision={archiveRevision}
+                  placesRevision={placesRevision} selectedIndex={selectedJourney?.index}
                   previousDay={focusedIndex >= 0 ? timelineDays?.[focusedIndex + 1]?.day : undefined}
                   nextDay={focusedIndex > 0 ? timelineDays?.[focusedIndex - 1]?.day : undefined}
-                  onDayChange={toggleDay} />
+                  onDayChange={toggleDay} onSelectEntry={selectJourneyEntry} />
               )}
 
               {selected && (
@@ -382,11 +415,16 @@ export default function App() {
   )
 }
 
-function TrackView({ overview, focusMap, focusedDay, onClearFocus, selectedId, selection }: {
+function TrackView({
+  overview, focusMap, focusedDay, onClearFocus, journeyEntry, onClearJourney, onPlaceSaved, selectedId, selection,
+}: {
   overview: ArchiveMap
   focusMap?: ArchiveMap
   focusedDay?: string
   onClearFocus: () => void
+  journeyEntry?: JourneyEntry
+  onClearJourney: () => void
+  onPlaceSaved: (place: NamedPlace) => void
   selectedId?: string
   selection?: ArchiveFilter
 }) {
@@ -411,11 +449,25 @@ function TrackView({ overview, focusMap, focusedDay, onClearFocus, selectedId, s
             )}
           </div>
         </div>
+        {journeyEntry && (
+          <div className="map-journey-selection">
+            <strong role="status">
+              {journeyEntry.kind === "move" ? <><Route /> 移動路段</> : <><MapPin /> {journeyPlaceName(journeyEntry)}</>}
+            </strong>
+            {journeyEntry.kind !== "move" && (
+              <Suspense fallback={<Button variant="outline" className="outline-action" disabled>編輯地點</Button>}>
+                <PlaceNameDialog entry={journeyEntry} onSaved={onPlaceSaved} />
+              </Suspense>
+            )}
+            <Button type="button" size="icon" variant="ghost" aria-label="清除行程定位" onClick={onClearJourney}><X /></Button>
+          </div>
+        )}
         <TrackMap
           tracks={overview.tracks}
           focusedTracks={focusMap?.tracks}
           focusedDay={focusedDay}
           onClearFocus={onClearFocus}
+          journeyEntry={journeyEntry}
           selectedId={selection ? selectedId : undefined}
         />
         {(overview.sampled || focusMap?.sampled) && <p className="sampled-track">地圖使用抽樣預覽。匯出 GPX 可取得所有記錄點。</p>}

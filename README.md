@@ -4,6 +4,8 @@
 
 展開時間軸上的日期後，「當日行程」會按時間列出停留、移動及零散點位。停留依同一軌跡段內距離起點 100 公尺以內、持續至少 5 分鐘的 GPS 點推估，地點先顯示為 `Unknown Location`。相隔超過 30 分鐘的點會分開處理。
 
+點選行程列可在地圖上定位停留點、零散點位或移動路段。定位後可按「編輯地點」替位置命名。之後距離儲存地點 100 公尺內的停留與點位會共用最近地點的名稱，包含不同日期的 GPX 紀錄。
+
 「洞察」預設顯示最近有紀錄的年度，可切換年度、全部日期或自訂範圍。累積公里數從所選起始日逐日加總，圖表明細可連回對應日期的地圖。活動日曆以每日公里數著色，可從日期明細連回地圖。移動距離取自同一段 GPX 中都有時間的相鄰點，跨日路段計入抵達日。
 
 ## Docker
@@ -60,6 +62,7 @@ pnpm --dir frontend dev
 | `GET /api/archive/days?tz=Asia%2FTaipei` | 取得所選時區中有紀錄的日期，以及是否有無時間資料的檔案 |
 | `GET /api/archive/timeline` | 按所選時區 `tz` 取得範圍內每日的檔案數及 GPS 點數，使用與地圖相同的 `start` 和 `end` |
 | `GET /api/archive/journey` | 使用 `start` 和 `end` 取得單日按時間排列的停留、移動與單獨 GPS 紀錄 |
+| `POST /api/places` | 提交 `position`（緯度、經度）與 `name`，為附近的共用地點儲存名稱 |
 | `GET /api/archive/insights` | 按所選時區 `tz` 取得每日的移動距離（公尺）及 GPS 點數，使用與地圖相同的 `start` 和 `end` |
 | `GET /api/archive/tracks` | 每頁 30 筆。以 RFC 3339 的 `start` 和 `end` 選擇範圍，包含起點。省略範圍可查無時間檔案，下一頁用回應的 `next_before` 作為 `before` |
 | `GET /api/archive/map` | 取得同一範圍內所有檔案的繪圖座標，提供 `sampled` 識別是否有抽樣 |

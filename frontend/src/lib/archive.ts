@@ -19,6 +19,20 @@ export interface JourneyEntry {
   ended_at: string
   point_count: number
   distance_m: number
+  position: [number, number]
+  path?: [number, number][]
+  place?: NamedPlace
+}
+
+export interface NamedPlace {
+  id: string
+  name: string
+  latitude: number
+  longitude: number
+}
+
+export function journeyPlaceName(entry: JourneyEntry) {
+  return entry.place?.name ?? "Unknown Location"
 }
 
 export interface DayJourney {
