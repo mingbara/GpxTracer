@@ -1,4 +1,4 @@
-use gpx_tracer::{build_router, connect_database};
+use gpx_tracer::{build_router, build_router_with_photon, connect_database};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -9,13 +9,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .init();
 
     let pool = connect_database().await?;
-    let app = build_router(pool);
+    let (app, worker) = match std::env::var("PHOTON_URL") {
+        Ok(url) if !url.trim().is_empty() => {
+            let (app, worker) = build_router_with_photon(pool, url.trim())?;
+            (app, Some(worker))
+        }
+        _ => (build_router(pool), None),
+    };
     let address = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3000".into());
     let listener = tokio::net::TcpListener::bind(address).await?;
     tracing::info!(address = %listener.local_addr()?, "GPX Tracer API ready");
-    axum::serve(listener, app)
+    let result = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
-        .await?;
+        .await;
+    if let Some(worker) = worker {
+        worker.abort();
+    }
+    result?;
     Ok(())
 }
 

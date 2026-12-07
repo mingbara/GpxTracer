@@ -8,4 +8,4 @@ mod router;
 mod services;
 
 pub use db::connect_database;
-pub use router::build_router;
+pub use router::{build_router, build_router_with_photon};

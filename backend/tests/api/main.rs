@@ -1,6 +1,7 @@
 mod archive;
 mod database;
 mod deletion;
+mod geocoding;
 mod history;
 mod insights;
 mod journey;
@@ -43,6 +44,8 @@ async fn postgres_api() {
     places::resolves_named_places_across_days_and_source_files(&app).await;
     database.clear_data().await;
     replay::clips_replay_to_the_day_and_preserves_gaps(&app).await;
+    database.clear_data().await;
+    geocoding::queues_and_caches_photon_lookups(&app, &database.pool).await;
 }
 
 async fn send(app: &Router, request: Request<Body>) -> Response {

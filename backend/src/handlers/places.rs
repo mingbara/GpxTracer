@@ -1,8 +1,17 @@
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{Extension, Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 use sqlx::PgPool;
 
-use crate::{error::ApiError, models::place::Place, services};
+use crate::{
+    error::ApiError,
+    models::{
+        geocoding::{LookupResult, ReverseLookup},
+        place::Place,
+    },
+    services,
+};
+
+const MAX_LOOKUP_POSITIONS: usize = 128;
 
 #[derive(Deserialize)]
 pub(crate) struct PlaceName {
@@ -14,8 +23,7 @@ pub(crate) async fn save_name(
     State(pool): State<PgPool>,
     Json(request): Json<PlaceName>,
 ) -> Result<Json<Place>, ApiError> {
-    let [latitude, longitude] = request.position;
-    if !(-90.0..=90.0).contains(&latitude) || !(-180.0..=180.0).contains(&longitude) {
+    if !valid_position(request.position) {
         return Err(ApiError::new(
             StatusCode::BAD_REQUEST,
             "請提供有效的地點座標。",
@@ -33,4 +41,28 @@ pub(crate) async fn save_name(
     Ok(Json(
         services::places::name_at(&pool, request.position, name).await?,
     ))
+}
+
+pub(crate) async fn reverse(
+    State(pool): State<PgPool>,
+    enabled: Option<Extension<services::geocoding::Enabled>>,
+    Json(request): Json<ReverseLookup>,
+) -> Result<Json<Vec<LookupResult>>, ApiError> {
+    let size = request.positions.len();
+    if size > MAX_LOOKUP_POSITIONS || !request.positions.iter().copied().all(valid_position) {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "請提供至多 128 組有效的地點座標。",
+        ));
+    }
+    if enabled.is_none() || size == 0 {
+        return Ok(Json(vec![LookupResult::default(); size]));
+    }
+    Ok(Json(
+        services::geocoding::labels(&pool, request.positions).await?,
+    ))
+}
+
+fn valid_position([latitude, longitude]: [f64; 2]) -> bool {
+    (-90.0..=90.0).contains(&latitude) && (-180.0..=180.0).contains(&longitude)
 }
