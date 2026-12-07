@@ -3,7 +3,7 @@ import { canvas, circleMarker, latLngBounds, layerGroup, svg, type LatLngTuple }
 import { CircleMarker, MapContainer, Polyline, ScaleControl, TileLayer, Tooltip, useMap } from "react-leaflet"
 import { LocateFixed, Minus, Pause, Play, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { journeyPlaceName, type JourneyEntry } from "@/lib/archive"
+import type { JourneyEntry } from "@/lib/archive"
 import type { ReplaySelection } from "@/lib/replay"
 import type { MapTrack } from "@/lib/tracks"
 
@@ -48,11 +48,12 @@ interface TrackMapProps {
   focusedDay?: string
   onClearFocus: () => void
   journeyEntry?: JourneyEntry
+  journeyLabel?: string
   selectedId?: string
   replay?: ReplaySelection
 }
 
-export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, journeyEntry, selectedId, replay }: TrackMapProps) {
+export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, journeyEntry, journeyLabel, selectedId, replay }: TrackMapProps) {
   const geometry = useMemo(() => getGeometry(tracks), [tracks])
   const focus = useMemo(() => focusedTracks
     ? focusedTracks === tracks ? geometry : getGeometry(focusedTracks, geometry.origin)
@@ -99,7 +100,7 @@ export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, jour
         ) : journeyPoint && journeyEntry && (
           <CircleMarker center={journeyPoint} radius={9}
             pathOptions={{ color: mapColors.outline, weight: 3, fillColor: mapColors.selected, fillOpacity: 1 }}>
-            <Tooltip direction="top" offset={[0, -9]} permanent>{journeyPlaceName(journeyEntry)}</Tooltip>
+            <Tooltip direction="top" offset={[0, -9]} className="journey-map-label" permanent>{journeyLabel}</Tooltip>
           </CircleMarker>
         )}
         <ScaleControl position="bottomleft" imperial={false} />

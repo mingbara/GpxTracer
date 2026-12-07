@@ -17,6 +17,7 @@ import {
   filterKey, journeyPlaceName, localDay, UNDATED, type ArchiveFilter, type DateRange, type JourneyEntry, type NamedPlace,
 } from "@/lib/archive"
 import { useArchive, useArchiveMap } from "@/lib/use-archive"
+import { useDayJourney } from "@/lib/use-day-journey"
 import { useTrackPage } from "@/lib/use-track-page"
 import type { ReplaySelection } from "@/lib/replay"
 import { demoFile, demoTrack } from "@/lib/demo"
@@ -61,6 +62,10 @@ export default function App() {
   const focusedDay = focus?.scope === archive.scope ? focus?.day : undefined
   const selectedJourney = journeySelection?.day === focusedDay && journeySelection?.revision === archiveRevision
     ? journeySelection : undefined
+  const journey = useDayJourney(tab === "map" ? focusedDay : undefined, archiveRevision, placesRevision)
+  const journeyEntry = selectedJourney?.entry
+  const stopAddress = selectedJourney && journey.current?.journey?.entries[selectedJourney.index]?.address
+  const journeyLabel = journeyEntry && (journeyEntry.place?.name ?? stopAddress ?? journeyPlaceName(journeyEntry))
   const dayRange = useMemo(() => focusedDay ? { from: focusedDay, through: focusedDay } : undefined, [focusedDay])
   const timelineDays = archive.timeline?.data
   const focusedIndex = focusedDay ? timelineDays?.findIndex(({ day }) => day === focusedDay) ?? -1 : -1
@@ -297,7 +302,8 @@ export default function App() {
                 focusMap={focusMap?.data}
                 focusedDay={focusedDay}
                 onClearFocus={clearFocus}
-                journeyEntry={selectedJourney?.entry}
+                journeyEntry={journeyEntry}
+                journeyLabel={journeyLabel}
                 onClearJourney={() => setJourneySelection(undefined)}
                 onPlaceSaved={placeSaved}
                 selectedId={selected?.id}
@@ -357,8 +363,7 @@ export default function App() {
               )}
 
               {focusedDay && (
-                <DayJourney day={focusedDay} revision={archiveRevision}
-                  placesRevision={placesRevision} selectedIndex={selectedJourney?.index}
+                <DayJourney day={focusedDay} result={journey} selectedIndex={selectedJourney?.index}
                   previousDay={focusedIndex >= 0 ? timelineDays?.[focusedIndex + 1]?.day : undefined}
                   nextDay={focusedIndex > 0 ? timelineDays?.[focusedIndex - 1]?.day : undefined}
                   onDayChange={toggleDay} onSelectEntry={selectJourneyEntry} />
@@ -419,13 +424,14 @@ export default function App() {
 }
 
 function TrackView({
-  overview, focusMap, focusedDay, onClearFocus, journeyEntry, onClearJourney, onPlaceSaved, selectedId, selection, replay,
+  overview, focusMap, focusedDay, onClearFocus, journeyEntry, journeyLabel, onClearJourney, onPlaceSaved, selectedId, selection, replay,
 }: {
   overview: ArchiveMap
   focusMap?: ArchiveMap
   focusedDay?: string
   onClearFocus: () => void
   journeyEntry?: JourneyEntry
+  journeyLabel?: string
   onClearJourney: () => void
   onPlaceSaved: (place: NamedPlace) => void
   selectedId?: string
@@ -456,7 +462,7 @@ function TrackView({
         {journeyEntry && (
           <div className="map-journey-selection">
             <strong role="status">
-              {journeyEntry.kind === "move" ? <><Route /> 移動路段</> : <><MapPin /> {journeyPlaceName(journeyEntry)}</>}
+              {journeyEntry.kind === "move" ? <><Route /> 移動路段</> : <><MapPin /> <span>{journeyLabel}</span></>}
             </strong>
             {journeyEntry.kind !== "move" && (
               <Suspense fallback={<Button variant="outline" className="outline-action" disabled>編輯地點</Button>}>
@@ -472,6 +478,7 @@ function TrackView({
           focusedDay={focusedDay}
           onClearFocus={onClearFocus}
           journeyEntry={journeyEntry}
+          journeyLabel={journeyLabel}
           selectedId={selection ? selectedId : undefined}
           replay={replay}
         />

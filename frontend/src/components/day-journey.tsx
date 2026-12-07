@@ -1,19 +1,18 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CalendarClock, ChevronLeft, ChevronRight, CircleDot, MapPin, Route } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { getDayJourney } from "@/lib/api"
 import { journeyPlaceName, type DayJourney as Journey, type JourneyEntry } from "@/lib/archive"
 import { formatKilometers } from "@/lib/insights"
 import { formatDuration, formatElapsedSeconds, formatNumber } from "@/lib/tracks"
+import type { useDayJourney } from "@/lib/use-day-journey"
 
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
 const ENTRIES_PER_PAGE = 25
 
 interface DayJourneyProps {
   day: string
-  revision: number
-  placesRevision: number
+  result: ReturnType<typeof useDayJourney>
   selectedIndex?: number
   previousDay?: string
   nextDay?: string
@@ -22,22 +21,9 @@ interface DayJourneyProps {
 }
 
 export function DayJourney({
-  day, revision, placesRevision, selectedIndex, previousDay, nextDay, onDayChange, onSelectEntry,
+  day, result, selectedIndex, previousDay, nextDay, onDayChange, onSelectEntry,
 }: DayJourneyProps) {
-  const [result, setResult] = useState<{ key: string; journey?: Journey; error?: string }>()
-  const [retry, setRetry] = useState(0)
-  const key = `${day}:${revision}:${retry}`
-  const current = result?.key === key ? result : undefined
-
-  useEffect(() => {
-    const controller = new AbortController()
-    getDayJourney(day, controller.signal).then((journey) => {
-      if (!controller.signal.aborted) setResult({ key, journey })
-    }).catch((error: Error) => {
-      if (!controller.signal.aborted) setResult({ key, error: error.message })
-    })
-    return () => controller.abort()
-  }, [day, key, placesRevision])
+  const { key, current, retry } = result
 
   return (
     <section id="day-journey" aria-labelledby="journey-heading" tabIndex={-1}>
@@ -68,7 +54,7 @@ export function DayJourney({
         ) : current.error ? (
           <>
             <p className="journey-note error-text" role="alert">{current.error}</p>
-            <Button type="button" variant="outline" className="outline-action" onClick={() => setRetry((value) => value + 1)}>重試</Button>
+            <Button type="button" variant="outline" className="outline-action" onClick={retry}>重試</Button>
           </>
         ) : current.journey?.entries.length ? (
           <JourneyDetails key={key} journey={current.journey} selectedIndex={selectedIndex} onSelectEntry={onSelectEntry} />
@@ -113,7 +99,7 @@ function JourneyRow({ entry, selected, onSelect }: { entry: JourneyEntry; select
   const moving = kind === "move"
   const Icon = moving ? Route : kind === "stay" ? MapPin : CircleDot
   const title = moving ? `移動 · ${formatKilometers(distance_m)} km`
-    : <span lang={entry.place ? undefined : "en"}>{journeyPlaceName(entry)}</span>
+    : <span lang={entry.place || entry.address ? undefined : "en"}>{journeyPlaceName(entry)}</span>
   const label = kind === "stay" ? "停留" : kind === "observation" ? "點位紀錄" : ""
 
   return (

@@ -493,6 +493,7 @@
 }
 .map-journey-selection strong svg { flex: none; width: 16px; height: 16px; color: var(--color-olive-leaf-400); }
 .map-journey-selection [data-size="icon"] { width: 44px; height: 44px; }
+.leaflet-tooltip.journey-map-label { max-width: min(60vw, 240px); white-space: normal; overflow-wrap: anywhere; }
 .map-count {
   display: inline-flex;
   flex: none;

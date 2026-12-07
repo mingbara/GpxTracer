@@ -2,7 +2,7 @@
 
 選擇起始日期與結束日期，再按「顯示軌跡」。地圖會一起顯示範圍內的 GPX 軌跡，包含首尾兩天。例如從 2026/11/12 到 2026/11/17，共涵蓋六天。時間軸列出有 GPS 紀錄的日期。展開一天即可查看當天的來源檔案，地圖會聚焦並標示當天的軌跡。日期依瀏覽器時區判定。
 
-展開時間軸上的日期後，「當日行程」會按時間列出停留、移動及零散點位。停留依同一軌跡段內距離起點 100 公尺以內、持續至少 5 分鐘的 GPS 點推估，地點先顯示為 `Unknown Location`。相隔超過 30 分鐘的點會分開處理。
+展開時間軸上的日期後，「當日行程」會按時間列出停留、移動及零散點位。停留依同一軌跡段內距離起點 100 公尺以內、持續至少 5 分鐘的 GPS 點推估。相隔超過 30 分鐘的點會分開處理。啟用 Photon 後，當日未命名的停留會在背景反查街道或行政區，結果會顯示在行程列和地圖標記。手動命名優先，查不到地址時顯示 `Unknown Location`。
 
 點選行程列可在地圖上定位停留點、零散點位或移動路段。定位後可按「編輯地點」替位置命名。之後距離儲存地點 100 公尺內的停留與點位會共用最近地點的名稱，包含不同日期的 GPX 紀錄。
 
@@ -52,7 +52,11 @@ curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:2322/st
 curl -fsS 'http://127.0.0.1:2322/reverse?lat=-27.4689&lon=153.0235&limit=1'
 ```
 
-本機預設從 `127.0.0.1:2322` 存取 Photon。可用 `GPX_PHOTON_PORT` 調整本機埠，或用 `GPX_PHOTON_DATA_DIR` 指定存放 JAR 和 `photon_data` 的目錄。其他 Compose 服務則使用 `http://photon:2322`。目前可單獨呼叫 Photon，GPX Tracer 的當日行程尚未接入反查。 [Photon API](https://github.com/komoot/photon/blob/1.3.0/docs/api-v1.md#reverse-geocoding)
+本機預設從 `127.0.0.1:2322` 存取 Photon。可用 `GPX_PHOTON_PORT` 調整本機埠，或用 `GPX_PHOTON_DATA_DIR` 指定存放 JAR 和 `photon_data` 的目錄。 [Photon API](https://github.com/komoot/photon/blob/1.3.0/docs/api-v1.md#reverse-geocoding)
+
+執行 `docker compose --profile photon up --build -d` 一起啟動，API 會使用 Compose 網路的 `http://photon:2322`。可在 `.env` 設定 `PHOTON_URL` 以改用其他自架服務，或設為空字串以關閉反查。從 Nix shell 直接啟動 Rust API 時，用 `PHOTON_URL=http://127.0.0.1:2322 cargo run --manifest-path backend/Cargo.toml --locked` 連接本機 Photon。
+
+反查在展開日期後開始。同一小範圍的停留共用 PostgreSQL 快取，服務暫時離線時會在背景重試。每次反查只傳送近似停留中心座標給設定的 Photon。
 
 ## Nix 開發環境
 
@@ -96,6 +100,7 @@ pnpm --dir frontend dev
 | `GET /api/archive/journey` | 使用 `start` 和 `end` 取得單日按時間排列的停留、移動與單獨 GPS 紀錄 |
 | `GET /api/archive/replay` | 使用 `start` 和 `end` 取得單日可回放的分段 GPS 點與時段密度 |
 | `POST /api/places` | 提交 `position`（緯度、經度）與 `name`，為附近的共用地點儲存名稱 |
+| `POST /api/places/reverse` | 以 `positions` 提交最多 128 組停留座標（緯度、經度），依輸入順序回傳地址與待查詢狀態 |
 | `GET /api/archive/insights` | 按所選時區 `tz` 取得每日的移動距離（公尺）及 GPS 點數，使用與地圖相同的 `start` 和 `end` |
 | `GET /api/archive/tracks` | 每頁 30 筆。以 RFC 3339 的 `start` 和 `end` 選擇範圍，包含起點。省略範圍可查無時間檔案，下一頁用回應的 `next_before` 作為 `before` |
 | `GET /api/archive/map` | 取得同一範圍內所有檔案的繪圖座標，提供 `sampled` 識別是否有抽樣 |

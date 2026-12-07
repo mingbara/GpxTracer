@@ -22,6 +22,7 @@ export interface JourneyEntry {
   position: [number, number]
   path?: [number, number][]
   place?: NamedPlace
+  address?: string
 }
 
 export interface NamedPlace {
@@ -32,7 +33,7 @@ export interface NamedPlace {
 }
 
 export function journeyPlaceName(entry: JourneyEntry) {
-  return entry.place?.name ?? "Unknown Location"
+  return entry.place?.name ?? entry.address ?? "Unknown Location"
 }
 
 export interface DayJourney {

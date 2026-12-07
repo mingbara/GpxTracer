@@ -57,6 +57,20 @@ export async function getDayJourney(day: string, signal: AbortSignal): Promise<D
   return (await request(`/archive/journey?${query}`, { signal })).json()
 }
 
+export interface ReverseLookup {
+  label: string | null
+  pending: boolean
+}
+
+export async function getStopAddresses(positions: [number, number][], signal: AbortSignal): Promise<ReverseLookup[]> {
+  return (await request("/places/reverse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ positions }),
+    signal,
+  })).json()
+}
+
 export async function getReplayDay(day: string, signal: AbortSignal): Promise<ReplayDay> {
   const query = rangeParams({ from: day, through: day })
   return (await request(`/archive/replay?${query}`, { signal })).json()

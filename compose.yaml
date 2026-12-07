@@ -24,6 +24,7 @@ services:
       PGDATABASE: gpx_tracer
       PGUSER: gpx
       PGPASSWORD: ${POSTGRES_PASSWORD:-gpx_local}
+      PHOTON_URL: ${PHOTON_URL-http://photon:2322}
     depends_on:
       db:
         condition: service_healthy
