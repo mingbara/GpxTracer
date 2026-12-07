@@ -24,6 +24,36 @@ docker compose up --build -d
 
 需要調整連接埠或本機資料庫密碼時，可將 `.env.example` 複製為 `.env`。網站預設使用本機埠 8080，資料庫使用 15432，兩者都綁定於 `127.0.0.1`。預設底圖來自 OpenStreetMap，瀏覽器需要能連到圖磚服務。自訂底圖時，設定 `VITE_MAP_TILE_URL` 和 `VITE_MAP_ATTRIBUTION` 並重新建置前端。 [OpenStreetMap 圖磚使用政策](https://operations.osmfoundation.org/policies/tiles/)
 
+### 自架 Photon
+
+Photon 以獨立的 Docker Compose 服務執行。以下使用 Photon 1.3.0 與澳洲、大洋洲的預建索引，索引壓縮檔約 1.9 GB。Docker 會提供 Java 21，主機只需 Docker Compose、`curl`、`tar` 和 `bzip2`。下載和解壓時需要同時容納壓縮檔與索引。 [Photon 1.3.0](https://github.com/komoot/photon/releases/tag/1.3.0) · [區域索引](https://download1.graphhopper.com/public/australia-oceania/index.html)
+
+從專案根目錄下載並準備索引。`.photon/` 不會進入 Git。
+
+```sh
+mkdir -p .photon
+(
+  cd .photon &&
+  curl -fL --retry 3 -C - -o photon-1.3.0.jar \
+    https://github.com/komoot/photon/releases/download/1.3.0/photon-1.3.0.jar &&
+  curl -fL --retry 3 -C - -o photon-db-australia-oceania-1.0-latest.tar.bz2 \
+    https://download1.graphhopper.com/public/australia-oceania/photon-db-australia-oceania-1.0-latest.tar.bz2 &&
+  curl -fLO https://download1.graphhopper.com/public/australia-oceania/photon-db-australia-oceania-1.0-latest.tar.bz2.md5 &&
+  md5sum -c photon-db-australia-oceania-1.0-latest.tar.bz2.md5 &&
+  tar -xjf photon-db-australia-oceania-1.0-latest.tar.bz2
+)
+```
+
+確認 `.photon/photon_data` 已解壓後，啟動 Photon 並用布里斯本市政廳的公開座標反查。
+
+```sh
+docker compose up -d photon
+curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:2322/status
+curl -fsS 'http://127.0.0.1:2322/reverse?lat=-27.4689&lon=153.0235&limit=1'
+```
+
+本機預設從 `127.0.0.1:2322` 存取 Photon。可用 `GPX_PHOTON_PORT` 調整本機埠，或用 `GPX_PHOTON_DATA_DIR` 指定存放 JAR 和 `photon_data` 的目錄。其他 Compose 服務則使用 `http://photon:2322`。目前可單獨呼叫 Photon，GPX Tracer 的當日行程尚未接入反查。 [Photon API](https://github.com/komoot/photon/blob/1.3.0/docs/api-v1.md#reverse-geocoding)
+
 ## Nix 開發環境
 
 先啟動本機 Docker daemon，再從專案根目錄開啟終端。Flake 會提供 Rust、Cargo、Node.js、pnpm、PostgreSQL 工具和 Docker CLI。
