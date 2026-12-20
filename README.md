@@ -123,3 +123,8 @@ docker compose config --quiet
 ```sh
 cargo test --manifest-path backend/Cargo.toml --locked --test api
 ```
+
+## Agent Skills
+
+- ui-ux-pro-max
+- Claude skills
