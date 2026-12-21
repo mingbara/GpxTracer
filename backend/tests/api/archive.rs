@@ -1,9 +1,13 @@
 use std::collections::BTreeSet;
 
-use axum::{Router, http::StatusCode};
+use axum::{
+    Router,
+    body::Body,
+    http::{Request, StatusCode},
+};
 use serde_json::{Value, json};
 
-use super::{get_json, import, read_json};
+use super::{get_json, import, read_json, send};
 
 const RANGE: &str = "start=2026-11-11T18:15:00Z&end=2026-11-17T18:15:00Z";
 
@@ -34,6 +38,7 @@ pub(super) async fn includes_both_local_dates_and_maps_tracks_from_every_page(ap
 
     let inside = br#"<gpx>
         <wpt lat="27" lon="123"><time>2026-11-15T12:00:00Z</time></wpt>
+        <wpt lat="27.1" lon="123"><time>2026-11-15T13:00:00Z</time></wpt>
     </gpx>"#;
     let mut expected_ids = BTreeSet::from([boundary_id.to_string()]);
     for index in 1..=31 {
@@ -50,6 +55,26 @@ pub(super) async fn includes_both_local_dates_and_maps_tracks_from_every_page(ap
             "has_undated": false,
         })
     );
+
+    let timeline = get_json(
+        app,
+        &format!("/api/archive/timeline?{RANGE}&tz=Asia%2FKathmandu"),
+    )
+    .await;
+    assert_eq!(
+        timeline,
+        json!([
+            { "day": "2026-11-17", "track_count": 1, "point_count": 1 },
+            { "day": "2026-11-15", "track_count": 31, "point_count": 62 },
+            { "day": "2026-11-12", "track_count": 1, "point_count": 1 },
+        ])
+    );
+
+    let invalid_zone = Request::get(format!("/api/archive/timeline?{RANGE}&tz=Invalid%2FZone"))
+        .body(Body::empty())
+        .unwrap();
+    let error = read_json(send(app, invalid_zone).await, StatusCode::BAD_REQUEST).await;
+    assert_eq!(error["message"], "無法辨識所選時區。");
 
     let list_path = format!("/api/archive/tracks?{RANGE}");
     let page = get_json(app, &list_path).await;
@@ -79,6 +104,16 @@ pub(super) async fn includes_both_local_dates_and_maps_tracks_from_every_page(ap
     assert_eq!(
         clipped["segments"],
         json!([{ "kind": "track", "points": [[25.0, 121.0], [26.0, 122.0]] }])
+    );
+
+    let focused = get_json(
+        app,
+        "/api/archive/map?start=2026-11-11T18:15:00Z&end=2026-11-12T18:15:00Z",
+    )
+    .await;
+    assert_eq!(
+        focused["tracks"],
+        json!([{ "id": boundary_id, "segments": [{ "kind": "track", "points": [[25.0, 121.0]] }] }])
     );
 }
 

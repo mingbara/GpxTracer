@@ -29,7 +29,7 @@ export interface Track extends TrackSummary {
 
 export interface HistoryEvent {
   id: number
-  operation: "import" | "export"
+  operation: "import" | "export" | "delete"
   track_id: string | null
   file_name: string | null
   size_bytes: number | null
@@ -57,6 +57,10 @@ export const formatNumber = (number: number) => numberFormatter.format(number)
 export function formatDuration(start: string | null, end: string | null) {
   if (start === null || end === null) return "—"
   const seconds = Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 1000))
+  return formatElapsedSeconds(seconds)
+}
+
+export function formatElapsedSeconds(seconds: number) {
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor(seconds / 60) % 60
   if (hours) return `${hours} 小時 ${minutes} 分`

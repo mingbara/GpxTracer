@@ -33,11 +33,18 @@ pub(crate) fn summarize(segments: Vec<Segment>) -> ParsedGpx {
     parsed
 }
 
-fn distance(from: &Point, to: &Point) -> f64 {
-    let lat_delta = (to.lat - from.lat).to_radians();
-    let lon_delta = (to.lon - from.lon).to_radians();
+pub(crate) fn distance(from: &Point, to: &Point) -> f64 {
+    coordinate_distance([from.lat, from.lon], [to.lat, to.lon])
+}
+
+pub(crate) fn coordinate_distance(
+    [from_lat, from_lon]: [f64; 2],
+    [to_lat, to_lon]: [f64; 2],
+) -> f64 {
+    let lat_delta = (to_lat - from_lat).to_radians();
+    let lon_delta = (to_lon - from_lon).to_radians();
     let a = (lat_delta / 2.0).sin().powi(2)
-        + from.lat.to_radians().cos() * to.lat.to_radians().cos() * (lon_delta / 2.0).sin().powi(2);
+        + from_lat.to_radians().cos() * to_lat.to_radians().cos() * (lon_delta / 2.0).sin().powi(2);
     2.0 * 6_371_000.0 * a.clamp(0.0, 1.0).sqrt().asin()
 }
 

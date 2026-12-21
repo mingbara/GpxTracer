@@ -11,7 +11,11 @@ use uuid::Uuid;
 use crate::{
     db,
     error::ApiError,
-    models::archive::{ArchiveMap, Calendar, TimeRange, TrackPage},
+    models::{
+        archive::{ArchiveMap, Calendar, InsightDay, TimeRange, TimelineDay, TrackPage},
+        journey::DayJourney,
+        replay::ReplayDay,
+    },
     services,
 };
 
@@ -27,14 +31,18 @@ fn utc() -> String {
     "UTC".into()
 }
 
+async fn validate_timezone(pool: &PgPool, zone: &str) -> Result<(), ApiError> {
+    if !db::archive::known_timezone(pool, zone).await? {
+        return Err(ApiError::new(StatusCode::BAD_REQUEST, "無法辨識所選時區。"));
+    }
+    Ok(())
+}
+
 pub(crate) async fn days(
     State(pool): State<PgPool>,
     Query(query): Query<CalendarQuery>,
 ) -> Result<Json<Calendar>, ApiError> {
-    if !db::archive::known_timezone(&pool, &query.tz).await? {
-        return Err(ApiError::new(StatusCode::BAD_REQUEST, "無法辨識所選時區。"));
-    }
-
+    validate_timezone(&pool, &query.tz).await?;
     Ok(Json(Calendar {
         days: db::archive::days(&pool, &query.tz).await?,
         has_undated: db::archive::has_undated(&pool).await?,
@@ -60,6 +68,60 @@ impl RangeQuery {
             )),
         }
     }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct DatedRangeQuery {
+    #[serde(flatten)]
+    range: RangeQuery,
+    #[serde(default = "utc")]
+    tz: String,
+}
+
+pub(crate) async fn timeline(
+    State(pool): State<PgPool>,
+    Query(query): Query<DatedRangeQuery>,
+) -> Result<Json<Vec<TimelineDay>>, ApiError> {
+    let range = query
+        .range
+        .time_range()?
+        .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供時間軸的日期範圍。"))?;
+    validate_timezone(&pool, &query.tz).await?;
+    Ok(Json(db::archive::timeline(&pool, range, &query.tz).await?))
+}
+
+pub(crate) async fn insights(
+    State(pool): State<PgPool>,
+    Query(query): Query<DatedRangeQuery>,
+) -> Result<Json<Vec<InsightDay>>, ApiError> {
+    let range = query
+        .range
+        .time_range()?
+        .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供洞察的日期範圍。"))?;
+    validate_timezone(&pool, &query.tz).await?;
+    Ok(Json(db::archive::insights(&pool, range, &query.tz).await?))
+}
+
+pub(crate) async fn journey(
+    State(pool): State<PgPool>,
+    Query(query): Query<RangeQuery>,
+) -> Result<Json<DayJourney>, ApiError> {
+    let range = query
+        .time_range()?
+        .filter(|range| range.end - range.start <= Duration::hours(48))
+        .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供單日行程的日期範圍。"))?;
+    Ok(Json(services::journey::day(&pool, range).await?))
+}
+
+pub(crate) async fn replay(
+    State(pool): State<PgPool>,
+    Query(query): Query<RangeQuery>,
+) -> Result<Json<ReplayDay>, ApiError> {
+    let range = query
+        .time_range()?
+        .filter(|range| range.end - range.start <= Duration::hours(48))
+        .ok_or_else(|| ApiError::new(StatusCode::BAD_REQUEST, "請提供單日回放的日期範圍。"))?;
+    Ok(Json(services::replay::day(&pool, range).await?))
 }
 
 #[derive(Deserialize)]

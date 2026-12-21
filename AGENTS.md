@@ -14,5 +14,6 @@
 
 ## Git 提交
 
+- 每筆提交只處理一個可獨立審查的功能、修正或文件變更。驗證一個小步驟後就提交，避免把多項工作累積在同一筆提交。
 - 提交標題遵循 Conventional Commits，使用 `<type>(<scope>): <summary>` 格式。`scope` 可省略，例如 `feat(archive): add GPX date range filtering`。
 - 標題後留一個空行，正文用 `-` 條列摘要，每點說明一項主要變更。

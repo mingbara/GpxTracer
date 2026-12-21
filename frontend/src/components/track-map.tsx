@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useState } from "react"
-import { canvas, circleMarker, latLngBounds, layerGroup, type LatLngTuple } from "leaflet"
-import { MapContainer, Polyline, TileLayer, useMap } from "react-leaflet"
-import { LocateFixed, Minus, Plus } from "lucide-react"
+import { lazy, Suspense, useEffect, useMemo, useState } from "react"
+import { canvas, circleMarker, latLngBounds, layerGroup, svg, type LatLngTuple } from "leaflet"
+import { CircleMarker, MapContainer, Polyline, ScaleControl, TileLayer, Tooltip, useMap } from "react-leaflet"
+import { LocateFixed, Minus, Pause, Play, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import type { JourneyEntry } from "@/lib/archive"
+import type { ReplaySelection } from "@/lib/replay"
 import type { MapTrack } from "@/lib/tracks"
 
-const mapColors = { route: "#606c38", selected: "#bc6c25", outline: "#fffef9" }
+const mapColors = { route: "#606c38", focused: "#bc6c25", selected: "#704016", outline: "#fffef9" }
 const defaultCenter: LatLngTuple = [23.7, 120.95]
 const tiles = import.meta.env.VITE_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 const attribution = import.meta.env.VITE_MAP_ATTRIBUTION
   || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+const MapReplay = lazy(() => import("@/components/map-replay"))
 
-function getGeometry(tracks: MapTrack[]) {
+function getGeometry(tracks: MapTrack[], origin = tracks[0]?.segments[0]?.points[0]?.[1] ?? 0) {
   const bounds = latLngBounds([])
-  const origin = tracks[0]?.segments[0]?.points[0]?.[1] ?? 0
   const files = tracks.map(({ id, segments }) => {
     const lines: LatLngTuple[][] = []
     const dots: LatLngTuple[] = []
@@ -35,18 +37,42 @@ function getGeometry(tracks: MapTrack[]) {
     }
     return { id, lines, dots }
   })
-  return { files, bounds, lines: files.flatMap((file) => file.lines) }
+  return { files, bounds, origin, lines: files.flatMap((file) => file.lines) }
 }
 
 type Geometry = ReturnType<typeof getGeometry>
 
-export function TrackMap({ tracks, selectedId }: { tracks: MapTrack[]; selectedId?: string }) {
+interface TrackMapProps {
+  tracks: MapTrack[]
+  focusedTracks?: MapTrack[]
+  focusedDay?: string
+  onClearFocus: () => void
+  journeyEntry?: JourneyEntry
+  journeyLabel?: string
+  selectedId?: string
+  replay?: ReplaySelection
+}
+
+export function TrackMap({ tracks, focusedTracks, focusedDay, onClearFocus, journeyEntry, journeyLabel, selectedId, replay }: TrackMapProps) {
   const geometry = useMemo(() => getGeometry(tracks), [tracks])
-  const selected = geometry.files.find((file) => file.id === selectedId)
+  const focus = useMemo(() => focusedTracks
+    ? focusedTracks === tracks ? geometry : getGeometry(focusedTracks, geometry.origin)
+    : undefined, [focusedTracks, tracks, geometry])
+  const selected = (focus ?? geometry).files.find((file) => file.id === selectedId)
+  const journey = useMemo(() => {
+    if (!journeyEntry) return
+    const { path, place, position, track_id } = journeyEntry
+    const location: [number, number] = place ? [place.latitude, place.longitude] : position
+    return getGeometry([{ id: track_id, segments: [{ kind: "track", points: path ?? [location] }] }], geometry.origin)
+  }, [journeyEntry, geometry.origin])
+  const journeyPoint = journey?.files[0]?.dots[0]
+  const [pausedEntry, setPausedEntry] = useState<JourneyEntry>()
+  const motionPaused = pausedEntry !== undefined && pausedEntry === journeyEntry
+  const movement = journey?.lines.length ? journey.lines : undefined
   const [tileStatus, setTileStatus] = useState<"loading" | "failed" | "loaded">("loading")
 
   return (
-    <div className="map-frame">
+    <div className="map-frame" data-motion-paused={motionPaused}>
       <MapContainer
         className="track-map"
         center={defaultCenter}
@@ -55,8 +81,9 @@ export function TrackMap({ tracks, selectedId }: { tracks: MapTrack[]; selectedI
         maxZoom={19}
         zoomControl={false}
         zoomAnimation={false}
+        fadeAnimation={false}
         preferCanvas
-        scrollWheelZoom={false}
+        scrollWheelZoom
         aria-label="GPS 軌跡地圖"
       >
         <TileLayer
@@ -67,35 +94,96 @@ export function TrackMap({ tracks, selectedId }: { tracks: MapTrack[]; selectedI
             tileerror: () => setTileStatus((status) => status === "loaded" ? status : "failed"),
           }}
         />
-        <RouteLayers geometry={geometry} selected={selected} />
-        <MapControls geometry={geometry} />
+        <RouteLayers geometry={geometry} focus={focus} selected={selected} journey={journey} />
+        {movement ? (
+          <MovementLayers lines={movement} />
+        ) : journeyPoint && journeyEntry && (
+          <CircleMarker center={journeyPoint} radius={9}
+            pathOptions={{ color: mapColors.outline, weight: 3, fillColor: mapColors.selected, fillOpacity: 1 }}>
+            <Tooltip direction="top" offset={[0, -9]} className="journey-map-label" permanent>{journeyLabel}</Tooltip>
+          </CircleMarker>
+        )}
+        <ScaleControl position="bottomleft" imperial={false} />
+        <MapControls geometry={geometry} clearFocus={focusedDay ? onClearFocus : undefined}
+          motionPaused={motionPaused} onToggleMotion={movement
+            ? () => setPausedEntry(motionPaused ? undefined : journeyEntry) : undefined} />
+        {replay && !journeyEntry && (
+          <Suspense fallback={null}>
+            <MapReplay key={`${replay.key}:${focusedDay ?? ""}`}
+              selection={replay} origin={geometry.origin} focusedDay={focusedDay} />
+          </Suspense>
+        )}
       </MapContainer>
       {tileStatus === "failed" && <span className="map-tile-status" role="status">底圖暫時無法載入</span>}
       <div className="map-legend" aria-label="地圖圖例">
         <span><i className="legend-route" /> GPX 軌跡</span>
+        {focus && focusedDay && <span><i className="legend-focused" /> {focusedDay.replaceAll("-", "/")}</span>}
         {selected && <span><i className="legend-selected" /> 選取的軌跡</span>}
       </div>
     </div>
   )
 }
 
-function RouteLayers({ geometry, selected }: { geometry: Geometry; selected?: Geometry["files"][number] }) {
+function MovementLayers({ lines }: { lines: LatLngTuple[][] }) {
+  // Only the selected movement needs SVG for the animated stroke.
+  const renderer = useMemo(() => svg({ padding: 0.25 }), [])
+  useEffect(() => () => { renderer?.remove() }, [renderer])
+
+  return (
+    <>
+      <Polyline renderer={renderer} positions={lines}
+        pathOptions={{ color: mapColors.outline, weight: 10, interactive: false }} />
+      <Polyline renderer={renderer} positions={lines}
+        pathOptions={{ color: "#5753ce", weight: 6, interactive: false }} />
+      <Polyline renderer={renderer} positions={lines} className="journey-movement-flow"
+        pathOptions={{ color: "#faf7ff", weight: 4, interactive: false }} />
+    </>
+  )
+}
+
+const fitOptions = { padding: [45, 45] as [number, number], maxZoom: 16, animate: false }
+
+function RouteLayers({ geometry, focus, selected, journey }: {
+  geometry: Geometry
+  focus?: Geometry
+  selected?: Geometry["files"][number]
+  journey?: Geometry
+}) {
   const map = useMap()
+  const bounds = journey?.bounds ?? (focus?.bounds.isValid() ? focus.bounds : geometry.bounds)
+  const maxZoom = journey ? 18 : fitOptions.maxZoom
 
   useEffect(() => {
     const fit = () => {
       map.invalidateSize({ pan: false })
-      if (geometry.bounds.isValid()) {
-        map.fitBounds(geometry.bounds, { padding: [45, 45], maxZoom: 16, animate: false })
-      }
+      if (bounds.isValid()) map.fitBounds(bounds, { ...fitOptions, maxZoom })
     }
     const observer = new ResizeObserver(fit)
     observer.observe(map.getContainer())
     map.attributionControl.setPrefix(false)
     fit()
     return () => observer.disconnect()
-  }, [map, geometry.bounds])
+  }, [map, bounds, maxZoom])
 
+  const weight = geometry.files.length > 20 ? 2.5 : 4.5
+  return (
+    <>
+      <Polyline positions={geometry.lines} pathOptions={{ color: mapColors.outline, weight: weight + 2.5, opacity: 0.9, interactive: false }} />
+      <Polyline positions={geometry.lines} pathOptions={{ color: mapColors.route, weight, opacity: 0.9, interactive: false }} />
+      <WaypointLayers geometry={geometry} color={mapColors.route} selectedId={focus ? undefined : selected?.id} />
+      {focus && (
+        <>
+          <Polyline positions={focus.lines} pathOptions={{ color: mapColors.focused, weight: 5, opacity: 1, interactive: false }} />
+          <WaypointLayers geometry={focus} color={mapColors.focused} selectedId={selected?.id} />
+        </>
+      )}
+      {selected && <Polyline positions={selected.lines} pathOptions={{ color: mapColors.selected, weight: 5, opacity: 1, interactive: false }} />}
+    </>
+  )
+}
+
+function WaypointLayers({ geometry, color, selectedId }: { geometry: Geometry; color: string; selectedId?: string }) {
+  const map = useMap()
   const markers = useMemo(() => {
     const layers = new Map<string, ReturnType<typeof circleMarker>[]>()
     return { layers, renderer: canvas({ padding: 0.25 }) }
@@ -106,7 +194,7 @@ function RouteLayers({ geometry, selected }: { geometry: Geometry; selected?: Ge
     for (const file of geometry.files) {
       markers.layers.set(file.id, file.dots.map((point) => circleMarker(point, {
         renderer: markers.renderer, radius: 4, color: mapColors.outline, weight: 1,
-        fillColor: mapColors.route, fillOpacity: 1, interactive: false,
+        fillColor: color, fillOpacity: 1, interactive: false,
       }).addTo(layer)))
     }
     return () => {
@@ -114,30 +202,32 @@ function RouteLayers({ geometry, selected }: { geometry: Geometry; selected?: Ge
       markers.renderer.remove()
       markers.layers.clear()
     }
-  }, [map, geometry, markers])
+  }, [map, geometry, color, markers])
 
   useEffect(() => {
-    if (!selected) return
-    const dots = markers.layers.get(selected.id) ?? []
+    if (!selectedId) return
+    const dots = markers.layers.get(selectedId) ?? []
     for (const dot of dots) dot.setStyle({ fillColor: mapColors.selected }).bringToFront()
     return () => {
-      for (const dot of dots) dot.setStyle({ fillColor: mapColors.route })
+      for (const dot of dots) dot.setStyle({ fillColor: color })
     }
-  }, [markers, selected])
+  }, [markers, selectedId, color])
 
-  const weight = geometry.files.length > 20 ? 2.5 : 4.5
-  return (
-    <>
-      <Polyline positions={geometry.lines} pathOptions={{ color: mapColors.outline, weight: weight + 2.5, opacity: 0.9, interactive: false }} />
-      <Polyline positions={geometry.lines} pathOptions={{ color: mapColors.route, weight, opacity: 0.9, interactive: false }} />
-      {selected && <Polyline positions={selected.lines} pathOptions={{ color: mapColors.selected, weight: 4.5, opacity: 1, interactive: false }} />}
-    </>
-  )
+  return null
 }
 
-function MapControls({ geometry }: { geometry: Geometry }) {
+function MapControls({ geometry, clearFocus, motionPaused, onToggleMotion }: {
+  geometry: Geometry
+  clearFocus?: () => void
+  motionPaused: boolean
+  onToggleMotion?: () => void
+}) {
   const map = useMap()
-  const fit = () => map.fitBounds(geometry.bounds, { padding: [45, 45], maxZoom: 16, animate: false })
+  const fit = () => {
+    clearFocus?.()
+    map.fitBounds(geometry.bounds, fitOptions)
+  }
+  const motionLabel = motionPaused ? "播放路線動畫" : "暫停路線動畫"
 
   return (
     <div className="map-controls">
@@ -156,6 +246,12 @@ function MapControls({ geometry }: { geometry: Geometry }) {
       >
         <LocateFixed />
       </Button>
+      {onToggleMotion && (
+        <Button variant="ghost" size="icon" title={motionLabel} aria-label={motionLabel}
+          className="map-fit map-motion-toggle" onClick={onToggleMotion}>
+          {motionPaused ? <Play /> : <Pause />}
+        </Button>
+      )}
     </div>
   )
 }

@@ -6,3 +6,6 @@
 /frontend/dist/
 .direnv/
 /node_modules/
+/.agent
+/.agents/
+/.photon/

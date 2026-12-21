@@ -1,7 +1,15 @@
 use chrono::{DateTime, Utc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 use uuid::Uuid;
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum HistoryOrder {
+    #[default]
+    Newest,
+    FileName,
+}
 
 #[derive(FromRow, Serialize)]
 pub(crate) struct HistoryEvent {

@@ -1,4 +1,6 @@
-import { rangeParams, timeZone, type ArchiveFilter } from "./archive"
+import { rangeParams, timeZone, type ArchiveFilter, type DateRange, type DayJourney, type NamedPlace, type TimelineDay } from "./archive"
+import type { InsightDay } from "./insights"
+import type { ReplayDay } from "./replay"
 import type { ArchiveMap, HistoryPage, TrackSummary } from "./tracks"
 
 export interface ArchiveCalendar {
@@ -44,6 +46,50 @@ export async function getArchiveMap(filter: ArchiveFilter, signal: AbortSignal):
   return (await request(`/archive/map?${query}`, { signal })).json()
 }
 
+export async function getTimeline(range: DateRange, signal: AbortSignal): Promise<TimelineDay[]> {
+  const query = rangeParams(range)
+  query.set("tz", timeZone)
+  return (await request(`/archive/timeline?${query}`, { signal })).json()
+}
+
+export async function getDayJourney(day: string, signal: AbortSignal): Promise<DayJourney> {
+  const query = rangeParams({ from: day, through: day })
+  return (await request(`/archive/journey?${query}`, { signal })).json()
+}
+
+export interface ReverseLookup {
+  label: string | null
+  pending: boolean
+}
+
+export async function getStopAddresses(positions: [number, number][], signal: AbortSignal): Promise<ReverseLookup[]> {
+  return (await request("/places/reverse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ positions }),
+    signal,
+  })).json()
+}
+
+export async function getReplayDay(day: string, signal: AbortSignal): Promise<ReplayDay> {
+  const query = rangeParams({ from: day, through: day })
+  return (await request(`/archive/replay?${query}`, { signal })).json()
+}
+
+export async function savePlaceName(position: [number, number], name: string): Promise<NamedPlace> {
+  return (await request("/places", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ position, name }),
+  })).json()
+}
+
+export async function getInsights(range: DateRange, signal: AbortSignal): Promise<InsightDay[]> {
+  const query = rangeParams(range)
+  query.set("tz", timeZone)
+  return (await request(`/archive/insights?${query}`, { signal })).json()
+}
+
 export async function getTrackSummary(id: string): Promise<TrackSummary> {
   return (await request(`/tracks/${id}/summary`)).json()
 }
@@ -66,7 +112,24 @@ export async function exportTrack(track: TrackSummary) {
   window.setTimeout(() => URL.revokeObjectURL(objectURL), 30_000)
 }
 
-export async function listHistory(before: number | null, signal: AbortSignal): Promise<HistoryPage> {
-  const query = before === null ? "" : `?before=${before}`
-  return (await request(`/history${query}`, { signal })).json()
+export async function deleteTrack(id: string): Promise<void> {
+  await request(`/tracks/${id}`, { method: "DELETE" })
+}
+
+export type HistoryOrder = "newest" | "file_name"
+
+interface HistoryQuery {
+  before: number | null
+  fileName: string
+  order: HistoryOrder
+  exact: boolean
+}
+
+export async function listHistory({ before, fileName, order, exact }: HistoryQuery, signal: AbortSignal): Promise<HistoryPage> {
+  const query = new URLSearchParams()
+  if (before !== null) query.set("before", String(before))
+  if (fileName) query.set("file_name", fileName)
+  if (exact) query.set("exact", "true")
+  if (order !== "newest") query.set("order", order)
+  return (await request(`/history?${query}`, { signal })).json()
 }

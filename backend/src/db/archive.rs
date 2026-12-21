@@ -3,7 +3,11 @@ use futures_util::Stream;
 use sqlx::{FromRow, PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::models::{archive::TimeRange, geometry::TrackChunk, track::TrackSummary};
+use crate::models::{
+    archive::{InsightDay, TimeRange, TimelineDay},
+    geometry::TrackChunk,
+    track::TrackSummary,
+};
 
 #[derive(FromRow)]
 pub(crate) struct MapCounts {
@@ -21,10 +25,14 @@ pub(crate) struct MapChunk {
 }
 
 pub(crate) async fn known_timezone(pool: &PgPool, zone: &str) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar(include_str!("sql/archive/known_timezone.sql"))
+    let result = sqlx::query_scalar(include_str!("sql/archive/known_timezone.sql"))
         .bind(zone)
         .fetch_one(pool)
-        .await
+        .await;
+    match result {
+        Err(sqlx::Error::Database(error)) if error.code().as_deref() == Some("22023") => Ok(false),
+        result => result,
+    }
 }
 
 pub(crate) async fn days(pool: &PgPool, zone: &str) -> Result<Vec<NaiveDate>, sqlx::Error> {
@@ -38,6 +46,32 @@ pub(crate) async fn days(pool: &PgPool, zone: &str) -> Result<Vec<NaiveDate>, sq
 pub(crate) async fn has_undated(pool: &PgPool) -> Result<bool, sqlx::Error> {
     sqlx::query_scalar(include_str!("sql/archive/has_undated.sql"))
         .fetch_one(pool)
+        .await
+}
+
+pub(crate) async fn timeline(
+    pool: &PgPool,
+    range: TimeRange,
+    zone: &str,
+) -> Result<Vec<TimelineDay>, sqlx::Error> {
+    sqlx::query_as(include_str!("sql/archive/timeline.sql"))
+        .bind(range.start)
+        .bind(range.end)
+        .bind(zone)
+        .fetch_all(pool)
+        .await
+}
+
+pub(crate) async fn insights(
+    pool: &PgPool,
+    range: TimeRange,
+    zone: &str,
+) -> Result<Vec<InsightDay>, sqlx::Error> {
+    sqlx::query_as(include_str!("sql/archive/insights.sql"))
+        .bind(range.start)
+        .bind(range.end)
+        .bind(zone)
+        .fetch_all(pool)
         .await
 }
 

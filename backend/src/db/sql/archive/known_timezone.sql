@@ -1,1 +1,1 @@
-SELECT EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = $1)
+SELECT timezone($1::text, now()) IS NOT NULL;

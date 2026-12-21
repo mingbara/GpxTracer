@@ -1,5 +1,12 @@
 mod archive;
 mod database;
+mod deletion;
+mod geocoding;
+mod history;
+mod insights;
+mod journey;
+mod places;
+mod replay;
 mod tracks;
 
 use axum::{
@@ -25,6 +32,20 @@ async fn postgres_api() {
     database.clear_data().await;
     tracks::rolls_back_the_file_and_date_indexes_if_the_history_write_fails(&app, &database.pool)
         .await;
+    database.clear_data().await;
+    deletion::deletes_the_selected_import_and_preserves_history(&app).await;
+    database.clear_data().await;
+    insights::measures_timed_legs_and_local_days_across_chunks(&app).await;
+    database.clear_data().await;
+    history::orders_file_names_across_history_pages(&app).await;
+    database.clear_data().await;
+    journey::shows_stays_moves_and_observations_without_bridging_gaps(&app).await;
+    database.clear_data().await;
+    places::resolves_named_places_across_days_and_source_files(&app).await;
+    database.clear_data().await;
+    replay::clips_replay_to_the_day_and_preserves_gaps(&app).await;
+    database.clear_data().await;
+    geocoding::queues_and_caches_photon_lookups(&app, &database.pool).await;
 }
 
 async fn send(app: &Router, request: Request<Body>) -> Response {
